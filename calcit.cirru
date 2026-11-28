@@ -969,6 +969,7 @@
           :schema $ quote $ Fn T
             -> $ Map Tag Dynamic
             :generics T
+            :open :decode
           :tests $ [] $ %{} 'TestEntry (:name |rejects-non-tag-option-key)
             :code $ quote $ assert= true
               try
@@ -1014,6 +1015,7 @@
             Fn *dispatch-op $ -> Unit
             -> Unit
             :generics Options
+            :open :decode
         'clear-prompt-task! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn clear-prompt-task! (cursor)
             reset! *prompt-tasks $ &map:dissoc @*prompt-tasks cursor
@@ -1373,6 +1375,7 @@
             -> respo.schema/Component
             :generics Options
             :features :js-ffi
+            :open :decode
         'comp-prompt-modal $ %{} 'CodeEntry
           :doc "||Prompt modal component. Shows a dialog with text input field and validation. Used internally by use-prompt hook."
           :code $ quote $ defcomp comp-prompt-modal (states options show? on-finish! on-close!)
@@ -1566,6 +1569,7 @@
           :schema $ quote $ Fn Event
             -> $ Map Tag Dynamic
             :generics Event
+            :open :decode
           :tags $ #{} :internal
         'legacy-truthy? $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn legacy-truthy? (value)
@@ -1573,7 +1577,7 @@
               (:bool b) b
               _ true
           :examples $ []
-          :schema $ quote $ Fn V (-> Bool) (:generics V) (:features :js-ffi)
+          :schema $ quote $ Fn V (-> Bool) (:generics V) (:features :js-ffi) (:open :reflect)
           :tests $ [] $ %{} 'TestEntry (:name |legacy-conditions)
             :code $ quote $ do
               assert= false $ legacy-truthy? nil
@@ -1844,6 +1848,7 @@
             -> $ List PromptBodyItem
             :generics State Options R
             :features :io :js-ffi :state
+            :open :decode
         'prompt-placeholder $ %{} 'CodeEntry
           :doc "|Validate the optional String placeholder before constructing DOM props."
           :code $ quote $ defn prompt-placeholder (value)
@@ -1855,6 +1860,7 @@
           :schema $ quote $ Fn T
             -> $ JsNullish String
             :generics T
+            :open :decode
           :tests $ []
             %{} 'TestEntry (:name |absent-remains-nil)
               :code $ quote $ assert= nil (prompt-placeholder nil)
@@ -1917,7 +1923,7 @@
                 _ _ $ raise "|Expected RespoEvent at DOM boundary"
               read-prompt-event $ event-fields event
           :examples $ []
-          :schema $ quote $ Fn respo.schema/RespoEvent (-> PromptEvent)
+          :schema $ quote $ Fn respo.schema/RespoEvent (-> PromptEvent) (:open :decode)
         'read-prompt-event $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn read-prompt-event (event)
             let
@@ -1976,6 +1982,7 @@
           :schema $ quote $ Fn T Tag
             -> $ Map Tag respo-ui.schema/InlineStyleValue
             :generics T
+            :open :decode
           :tests $ [] $ %{} 'TestEntry (:name |checked-inline-style-values)
             :code $ quote $ let
                 style $ {} (:color |red) (:padding 8) (:display :flex)
@@ -2015,7 +2022,7 @@
                 (:string s) s
                 _ $ raise $ str "|respo-alerts expected text at " k "|, got: " (data-kind view)
           :examples $ []
-          :schema $ quote $ Fn T Tag String (-> String) (:generics T)
+          :schema $ quote $ Fn T Tag String (-> String) (:generics T) (:open :decode)
         'read-text-value $ %{} 'CodeEntry (:doc "|把可选的显示值转成文本，nil 为空字符串。")
           :code $ quote $ defn read-text-value (value)
             match (data-view value)
@@ -2023,7 +2030,7 @@
               (:nil) |
               _ $ str value
           :examples $ []
-          :schema $ quote $ Fn T (-> String) (:generics T)
+          :schema $ quote $ Fn T (-> String) (:generics T) (:open :decode)
         'show-modal! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn show-modal! (self d!)
             hint-fn $ Fn ModalPluginState
@@ -2728,6 +2735,7 @@
           :schema $ quote $ Fn B A
             -> $ JsNullish $ Map Dynamic Dynamic
             :generics B A
+            :open :decode
           :tests $ []
             %{} 'TestEntry (:name |missing-stays-nil)
               :code $ quote $ assert= nil (merge-optional-styles nil nil)
@@ -2808,6 +2816,7 @@
           :schema $ quote $ Fn T Tag
             -> $ Option Dynamic
             :generics T
+            :open :decode
           :tests $ []
             %{} 'TestEntry (:name |reads-map)
               :code $ quote $ assert= (Some 1)
