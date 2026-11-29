@@ -1683,7 +1683,7 @@
           :schema $ quote $ Fn PromptEvent Bool (-> PromptKeyAction)
           :tests $ [] $ %{} 'TestEntry (:name |keyboard-matrix)
             :code $ quote $ let
-                enter $ %{} PromptEvent (:text |) (:keycode 13) (:meta? false) (:ctrl? false)
+                enter $ PromptEvent :text | :keycode 13 :meta? false :ctrl? false
                 escape $ assoc enter :keycode 27
                 composing $ assoc enter :keycode 229
               is $ match (prompt-key-action enter false)
