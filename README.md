@@ -2,6 +2,10 @@
 
 > Respo alert/prompt/confirm/modal helpers for calcit-js.
 
+### Calcit 0.49.0 迁移候选
+
+源码构建需要 Calcit / `@calcit/procs` 0.49.0；既有选项、事件与回调的开放输入边界保持原有行为。正式 Respo 更新后仍需统一升级依赖。
+
 ### 0.14.13 / Calcit 0.47.1 对齐
 
 使用者需同步 Calcit / `@calcit/procs` 0.47.1、Respo 0.20.1、UI 0.16.7、Reel 0.11.11 与 JS-FFI 0.2.26。公开 hooks、弹层行为及旧输入的真假值合同保持不变。
