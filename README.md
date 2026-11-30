@@ -2,7 +2,11 @@
 
 > Respo alert/prompt/confirm/modal helpers for calcit-js.
 
-### 0.14.14 / Calcit 0.52.0 迁移候选
+### 0.14.15 / Calcit 0.52.0 依赖对齐候选
+
+使用者需要统一 Respo 0.20.3、UI 0.16.9、Reel 0.11.14 和 JS-FFI 0.2.29，并重新安装依赖、生成 JS。公开弹层、选项和回调行为保持不变。Demo 的三个无选项调用改为空 Map，公开接口仍兼容 nil；原渲染测试已核对两种输入的显示一致。0.14.15 尚未发布；Shelf 消费者验证使用正式 Feather 0.6.17。
+
+### 0.14.14 / Calcit 0.52.0
 
 源码构建需要正式 Calcit / `@calcit/procs` 0.52.0、Respo 0.20.2、UI 0.16.8、Reel 0.11.13 和 JS FFI 0.2.27；正式 tag 发布后统一安装并生成 JS。既有选项、事件与回调的开放输入边界保持原有行为。
 
