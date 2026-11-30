@@ -588,6 +588,80 @@
                 .close drawer dispatch!
                 assert= 6 $ .len @calls
               :tags $ #{} :regression :unit
+        '%typed-alert-actions $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defimpl TypedAlertPluginState AlertActions
+            .render $ fn (self)
+              hint-fn $ Fn TypedAlertPluginState $ -> respo.schema/Component
+              match self $
+                :plugin node cursor state state-op
+                , node
+            .show $ fn (self d! text)
+              hint-fn $ Fn TypedAlertPluginState
+                Fn *dispatch-op $ -> Unit
+                Option String
+                -> Unit
+              match self $
+                :plugin node cursor state state-op
+                match text
+                  (:some t)
+                    do
+                      d! $ state-op cursor $ -> (as-state-map state) (&map:assoc :show? true) (&map:assoc :text t)
+                      , &unit
+                  (:none)
+                    do
+                      d! $ state-op cursor $ &map:assoc (as-state-map state) :show? true
+                      , &unit
+            .close $ fn (self d!)
+              hint-fn $ Fn TypedAlertPluginState
+                Fn *dispatch-op $ -> Unit
+                -> Unit
+              match self $
+                :plugin node cursor state state-op
+                do
+                  d! $ state-op cursor $ &map:assoc (as-state-map state) :show? false
+                  , &unit
+            .show? $ fn (self)
+              hint-fn $ Fn TypedAlertPluginState $ -> Bool
+              match self $
+                :plugin node cursor state state-op
+                modal-visible? state
+          :examples $ []
+          :schema $ quote Impl
+          :tests $ [] $ %{} 'TestEntry (:name |typed-alert-dispatch)
+            :code $ quote $ let
+                cursor $ [] :alert-contract
+                state $ {} (:show? false) (:legacy |keep)
+                convert $ fn (path payload)
+                  hint-fn $ Fn (List respo.schema/CoordKey) (Map Dynamic Dynamic) (-> *dispatch-op)
+                  respo-alerts.schema/Op :states path payload
+                plugin $ TypedAlertPluginState :plugin
+                  respo.schema/Component :name :alert-contract :effects ([]) :listeners ([]) :tree None
+                  , cursor state convert
+                calls $ ref $ assert-type ([]) (List *dispatch-op)
+                dispatch! $ fn (op)
+                  hint-fn $ Fn *dispatch-op $ -> Unit
+                  reset! calls $ .append @calls op
+                  , &unit
+              .show plugin dispatch! $ Some |hello
+              .show plugin dispatch! None
+              .close plugin dispatch!
+              assert= 3 $ .len @calls
+              match
+                .unwrap $ first @calls
+                (:states path payload)
+                  do (assert= cursor path)
+                    assert= (Some true) (get payload :show?)
+                    assert= (Some |hello) (get payload :text)
+                    assert= (Some |keep) (get payload :legacy)
+                _ $ assert= true false
+              match
+                .unwrap $ last @calls
+                (:states path payload)
+                  do (assert= cursor path)
+                    assert= (Some false) (get payload :show?)
+                    assert= (Some |keep) (get payload :legacy)
+                _ $ assert= true false
+            :tags $ #{} :regression :unit
         '%typed-confirm-actions $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defimpl TypedConfirmPluginState ConfirmActions
             .render $ fn (self)
@@ -922,6 +996,12 @@
           :code $ quote $ defenum PromptPluginNodeCursorState
             :plugin respo.schema/Component (List respo.schema/CoordKey) Dynamic
             :impls PromptActions
+          :examples $ []
+          :schema $ quote EnumDef
+        'TypedAlertPluginState $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defenum TypedAlertPluginState
+            :plugin respo.schema/Component (List respo.schema/CoordKey) Dynamic $ Fn (List respo.schema/CoordKey) (Map Dynamic Dynamic) (-> *dispatch-op)
+            :impls AlertActions
           :examples $ []
           :schema $ quote EnumDef
         'TypedConfirmPluginState $ %{} 'CodeEntry (:doc |)
@@ -2164,6 +2244,32 @@
                 {} $ :on-click $ fn (e d!) (.show alert-plugin d! None)
                 <> |Show
           :schema $ quote $ Fn (Map Dynamic Dynamic) (Map Dynamic Dynamic) (-> AlertPluginState)
+        'use-alert-with $ %{} 'CodeEntry
+          :doc "||Alert dialog hook. Shows a simple message box. Returns a plugin object with .show method to display the alert."
+          :code $ quote $ defn use-alert-with (states options state-op)
+            let
+                options $ as-options-map options
+                cursor $ read-state-cursor states
+                state $ as-state-map $ read-field-or states :data
+                  match (read-field options :text)
+                    (:some text)
+                      {} (:show? false) (:text text)
+                    (:none)
+                      {} $ :show? false
+                on-read $ read-field-or options :on-read $ fn (e d!)
+                  d! $ state-op cursor $ &map:assoc (as-state-map state) :show? false
+                node $ comp-alert-modal
+                  match (read-field state :text)
+                    (:some text) (&map:assoc options :text text)
+                    (:none) (&map:dissoc options :text)
+                  modal-visible? state
+                  , on-read $ fn (d!)
+                    d! $ state-op cursor $ &map:assoc (as-state-map state) :show? false
+              TypedAlertPluginState :plugin node cursor state state-op
+          :examples $ []
+          :schema $ quote $ Fn (Map Dynamic Dynamic) (Map Dynamic Dynamic)
+            Fn (List respo.schema/CoordKey) (Map Dynamic Dynamic) (-> *dispatch-op)
+            -> TypedAlertPluginState
         'use-confirm $ %{} 'CodeEntry
           :doc "|Build a Confirm plugin from Respo states and options. Call (.show plugin dispatch! (fn () ...)) with the ordinary single-Enum dispatcher; the success task is zero-argument. Rendering does not invoke the success task. Closing clears it. The old two-argument cursor/data dispatcher is not supported."
           :code $ quote $ defplugin use-confirm (states options)
