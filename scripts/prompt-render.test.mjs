@@ -5,7 +5,7 @@ import { copyFile, mkdir, mkdtemp, readFile, rm, symlink } from 'node:fs/promise
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import * as c from '../js-out/calcit.core.mjs';
-import { comp_prompt_modal, comp_prompt_modal_with, comp_modal_menu, comp_confirm_modal, comp_modal, comp_drawer, comp_alert_modal, use_modal_with, read_state_cursor, read_prompt_event, legacy_truthy_$q_ } from '../js-out/respo-alerts.core.mjs';
+import { comp_prompt_modal, comp_prompt_modal_with, comp_modal_menu, comp_confirm_modal, comp_modal, comp_drawer, comp_alert_modal, use_alert_with, use_modal_with, read_state_cursor, read_prompt_event, legacy_truthy_$q_ } from '../js-out/respo-alerts.core.mjs';
 import { comp_trigger } from '../js-out/respo-alerts.trigger.mjs';
 import { make_string } from '../js-out/respo.render.html.mjs';
 import { RespoEvent } from '../js-out/respo.schema.mjs';
@@ -455,4 +455,18 @@ test('typed prompt preserves input, validation and submit dispatch', () => {
   eventHandler(findElement(render(updated), 'button'))({}, dispatch);
   assert.deepEqual(calls, [['finish', 'ok', dispatch], ['close', dispatch]]);
   assert.equal(updates.at(-1).payload.chunk.length, 0);
+});
+
+
+test('typed alert uses the caller operation for both close and default read', () => {
+  const states = c.parse_cirru_edn('{} (:cursor $ [] :alert |mixed 2) (:data $ {} (:show? true) (:text |hello) (:legacy |keep))');
+  const updates = [];
+  const plugin = use_alert_with(states, c._$n__$M_(), (cursor, payload) => ({ cursor, payload }));
+  eventHandler(findElement(plugin.extra[0], 'button'))(c._$n__$M_(), (op) => updates.push(op));
+  assert.equal(updates.length, 2);
+  for (const op of updates) {
+    assert.ok(c._$e_(op.cursor, c.parse_cirru_edn('[] :alert |mixed 2')));
+    assert.equal(op.payload.get(c.newTag('show?')), false);
+    assert.equal(op.payload.get(c.newTag('legacy')), 'keep');
+  }
 });

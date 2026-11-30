@@ -2,9 +2,13 @@
 
 > Respo alert/prompt/confirm/modal helpers for calcit-js.
 
-### 0.14.16 / Calcit 0.53.0 依赖对齐候选
+### 0.14.17 / 具名操作的 Alert 状态适配
 
-使用者需要统一 Calcit / `@calcit/procs` 0.53.0、Respo 0.20.5、UI 0.16.11、Reel 0.11.16 和 JS-FFI 0.2.31，并重新安装依赖、生成 JS。公开弹层、选项和回调行为保持不变；正式 tag 发布前为候选。
+使用具名操作的应用可改用 `use-alert-with`，通过第三个参数 `(cursor, state) -> app-op` 将弹层状态转换为自身操作；既有 `use-alert` 和回调行为不变。状态仍是开放 Map，调用方应在自己的边界校验需要的键和值。
+
+### 0.14.16 / Calcit 0.53.0 依赖对齐
+
+使用者需要统一 Calcit / `@calcit/procs` 0.53.0、Respo 0.20.5、UI 0.16.11、Reel 0.11.16 和 JS-FFI 0.2.31，并重新安装依赖、生成 JS。公开弹层、选项和回调行为保持不变。
 
 ### 0.14.15 / Calcit 0.52.0
 
