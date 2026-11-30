@@ -105,7 +105,7 @@
                       :on-click $ fn (e d!)
                         d! $ :: :states cursor $ &map:assoc state :visible?
                           not $ read-bool state :visible? false
-                    , nil
+                    {}
           :examples $ []
           :schema $ quote $ Fn (Map Tag Dynamic) (-> respo.schema/Component)
         'comp-hooks-usages $ %{} 'CodeEntry (:doc |)
@@ -145,7 +145,7 @@
                   comp-trigger (.show? alert-plugin)
                     button $ {} (:inner-text "|show alert") (:class-name css/button)
                       :on-click $ dispatch-fn (e d!) (.show alert-plugin d! None)
-                    , nil
+                    {}
                   space-x 8
                   button $ {} (:inner-text "|show alert text") (:class-name css/button)
                     :on-click $ dispatch-fn (e d!)
@@ -188,7 +188,7 @@
                         .show prompt-validation-plugin d! $ fn (text)
                           hint-fn $ Fn String $ -> Unit
                           println "|read from prompt" $ to-lispy-string text
-                    , nil
+                    {}
                 .render alert-plugin
                 .render confirm-plugin
                 .render confirm-prompt-plugin

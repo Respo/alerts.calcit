@@ -202,6 +202,8 @@ test('trigger supports absent styles and active overrides without changing child
   const child = comp_prompt_modal(states, c.parse_cirru_edn('{}'), false, () => {}, () => {});
   for (const active of [false, true]) {
     assert.doesNotMatch(make_string(comp_trigger(active, child, null)), /undefined/);
+    assert.equal(make_string(comp_trigger(active, child, null)),
+      make_string(comp_trigger(active, child, c.parse_cirru_edn('{}'))));
     const options = c.parse_cirru_edn('{} (:trigger-style $ {} (:color |blue)) (:trigger-active-style $ {} (:color |red))');
     assert.match(make_string(comp_trigger(active, child, options)), active ? /color:red/ : /color:blue/);
   }
