@@ -5,7 +5,7 @@ import { copyFile, mkdir, mkdtemp, readFile, rm, symlink } from 'node:fs/promise
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import * as c from '../js-out/calcit.core.mjs';
-import { comp_prompt_modal, comp_prompt_modal_with, comp_modal_menu, comp_confirm_modal, comp_modal, comp_drawer, comp_alert_modal, use_alert_with, use_modal_with, read_state_cursor, read_prompt_event, legacy_truthy_$q_ } from '../js-out/respo-alerts.core.mjs';
+import { comp_prompt_modal, comp_prompt_modal_with, comp_modal_menu, comp_confirm_modal, comp_modal, comp_drawer, comp_alert_modal, use_alert_with, use_modal_with, use_drawer_with, _PCT_typed_drawer_actions, read_state_cursor, read_prompt_event, legacy_truthy_$q_ } from '../js-out/respo-alerts.core.mjs';
 import { comp_trigger } from '../js-out/respo-alerts.trigger.mjs';
 import { make_string } from '../js-out/respo.render.html.mjs';
 import { RespoEvent } from '../js-out/respo.schema.mjs';
@@ -430,6 +430,25 @@ test('typed modal forwards close dispatch and preserves extra state', () => {
   assert.ok(c._$e_(ops[0].cursor, c.parse_cirru_edn('[] :quick |mixed 2')));
   assert.equal(ops[0].payload.get(c.newTag('show?')), false);
   assert.equal(ops[0].payload.get(c.newTag('legacy')), 'keep');
+});
+
+test('typed drawer uses caller operations for show and close', () => {
+  const initial = c.parse_cirru_edn('{} (:cursor $ [] :drawer |mixed 2) (:data $ {} (:show? true) (:legacy |keep))');
+  let onClose;
+  const opts = c._$n__$M_(c.newTag('render'), (close) => { onClose = close; return comp_modal(c._$n__$M_(), false, () => {}); });
+  const updates = [];
+  const plugin = use_drawer_with(initial, opts, (cursor, payload) => ({ cursor, payload }));
+  const method = (name) => _PCT_typed_drawer_actions.values[_PCT_typed_drawer_actions.fields.findIndex((field) => field.value === name)];
+  const dispatch = (op) => { updates.push(op); };
+  method('show')(plugin, dispatch);
+  method('close')(plugin, dispatch);
+  onClose(dispatch);
+  assert.equal(updates.length, 3);
+  assert.deepEqual(updates.map(({payload}) => payload.get(c.newTag('show?'))), [true, false, false]);
+  for (const op of updates) {
+    assert.ok(c._$e_(op.cursor, c.parse_cirru_edn('[] :drawer |mixed 2')));
+    assert.equal(op.payload.get(c.newTag('legacy')), 'keep');
+  }
 });
 
 
