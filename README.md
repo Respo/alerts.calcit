@@ -2,7 +2,7 @@
 
 > Respo alert/prompt/confirm/modal helpers for calcit-js.
 
-### 类型化 Drawer 状态适配
+### 0.14.18 / 类型化 Drawer 状态适配
 
 具名操作应用可使用 `use-drawer-with`，传入 `(cursor, state) -> app-op` 构造器，使 Drawer 的显示和关闭使用应用自己的状态操作。原 `use-drawer`、展示内容和回调行为保持不变；状态 Map 仍由调用方在边界检查。
 
