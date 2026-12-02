@@ -712,6 +712,40 @@
                 modal-visible? state
           :examples $ []
           :schema $ quote Impl
+        '%typed-drawer-actions $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defimpl TypedDrawerState DrawerActions
+            .render $ fn (self)
+              hint-fn $ Fn TypedDrawerState $ -> respo.schema/Component
+              match self $
+                :plugin node cursor state state-op
+                , node
+            .show $ fn (self d!)
+              hint-fn $ Fn TypedDrawerState
+                Fn *dispatch-op (-> Unit) (:features :io :state)
+                -> Unit
+                :features :io :state
+              match self $
+                :plugin node cursor state state-op
+                do
+                  d! $ state-op cursor $ modal-updated-state state true
+                  , &unit
+            .close $ fn (self d!)
+              hint-fn $ Fn TypedDrawerState
+                Fn *dispatch-op (-> Unit) (:features :io :state)
+                -> Unit
+                :features :io :state
+              match self $
+                :plugin node cursor state state-op
+                do
+                  d! $ state-op cursor $ modal-updated-state state false
+                  , &unit
+            .show? $ fn (self)
+              hint-fn $ Fn TypedDrawerState $ -> Bool
+              match self $
+                :plugin node cursor state state-op
+                modal-visible? state
+          :examples $ []
+          :schema $ quote Impl
         '%typed-modal-actions $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defimpl TypedModalPluginState ModalActions
             .render $ fn (self)
@@ -1008,6 +1042,12 @@
           :code $ quote $ defenum TypedConfirmPluginState
             :plugin respo.schema/Component (List respo.schema/CoordKey) Dynamic $ Fn (List respo.schema/CoordKey) (Map Dynamic Dynamic) (-> *dispatch-op)
             :impls ConfirmActions
+          :examples $ []
+          :schema $ quote EnumDef
+        'TypedDrawerState $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defenum TypedDrawerState
+            :plugin respo.schema/Component (List respo.schema/CoordKey) Dynamic $ Fn (List respo.schema/CoordKey) (Map Dynamic Dynamic) (-> *dispatch-op)
+            :impls DrawerActions
           :examples $ []
           :schema $ quote EnumDef
         'TypedModalMenuState $ %{} 'CodeEntry (:doc |)
@@ -2367,6 +2407,20 @@
                 {} $ :on-click $ fn (e d!) (.show drawer-plugin d!)
                 <> "|Open Drawer"
           :schema $ quote $ Fn (Map Dynamic Dynamic) (Map Dynamic Dynamic) (-> DrawerPluginState)
+        'use-drawer-with $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn use-drawer-with (states options state-op)
+            let
+                cursor $ read-state-cursor states
+                state $ as-state-map $ read-field-or states :data
+                  {} $ :show? false
+                node $ comp-drawer options (modal-visible? state)
+                  dispatch-fn (d!)
+                    d! $ state-op cursor $ modal-updated-state state false
+              TypedDrawerState :plugin node cursor state state-op
+          :examples $ []
+          :schema $ quote $ Fn (Map Dynamic Dynamic) (Map Dynamic Dynamic)
+            Fn (List respo.schema/CoordKey) (Map Dynamic Dynamic) (-> *dispatch-op)
+            -> TypedDrawerState
         'use-modal $ %{} 'CodeEntry
           :doc "||Modal dialog hook. Shows a modal with custom content. Use :render function in options to customize content. Returns a plugin object."
           :code $ quote $ defn use-modal (states options)
