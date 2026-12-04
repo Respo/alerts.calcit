@@ -2,6 +2,10 @@
 
 > Respo alert/prompt/confirm/modal helpers for calcit-js.
 
+### 0.14.19 候选 / Calcit 0.58.2
+
+使用正式 Calcit / `@calcit/procs` 0.58.2、Respo 0.20.7、UI 0.16.12、JS FFI 0.2.34 和演示用 Reel 0.11.18；升级后重新安装依赖并生成 JS。公开弹层与回调源码未改，正式 Git tag 发布前仍是候选。
+
 ### 0.14.18 / 类型化 Drawer 状态适配
 
 具名操作应用可使用 `use-drawer-with`，传入 `(cursor, state) -> app-op` 构造器，使 Drawer 的显示和关闭使用应用自己的状态操作。原 `use-drawer`、展示内容和回调行为保持不变；状态 Map 仍由调用方在边界检查。
