@@ -2,7 +2,11 @@
 
 > Respo alert/prompt/confirm/modal helpers for calcit-js.
 
-### 0.14.19 候选 / Calcit 0.58.2
+### 0.14.20 候选 / Calcit 0.60.1
+
+使用 Calcit / `@calcit/procs` 0.60.1、Respo 0.20.7、UI 0.16.12、JS FFI 0.2.34 和演示用 Reel 0.11.18；升级后重新安装依赖并生成 JS。公开弹层与回调源码未改。已发布的 0.14.19 使用 Calcit 0.58.2。
+
+### 0.14.19 / Calcit 0.58.2
 
 使用正式 Calcit / `@calcit/procs` 0.58.2、Respo 0.20.7、UI 0.16.12、JS FFI 0.2.34 和演示用 Reel 0.11.18；升级后重新安装依赖并生成 JS。公开弹层与回调源码未改，正式 Git tag 发布前仍是候选。
 
