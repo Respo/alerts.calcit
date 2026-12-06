@@ -1611,12 +1611,12 @@
                         , &unit
                       , &unit
                 browser/add-event-listener! |keydown listener
-                aset el |_listener listener
+                calcit.js/aset el |_listener listener
                 , &unit
               :unmount $ let
-                  listener $ browser/event-listener-host $ aget el |_listener
+                  listener $ browser/event-listener-host $ calcit.js/aget el |_listener
                 browser/remove-event-listener! |keydown listener
-                js-delete el |_listener
+                calcit.js/js-delete el |_listener
                 , &unit
               _ &unit
           :examples $ []
@@ -2615,7 +2615,7 @@
         'main! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn main! ()
             println "|Running mode:" $ if config/dev? |dev |release
-            if config/dev? $ load-console-formatter!
+            if config/dev? $ calcit.js/load-console-formatter!
             render-app!
             add-watch! *reel :changes $ fn (reel prev) (render-app!)
             listen-devtools! |a on-control!
