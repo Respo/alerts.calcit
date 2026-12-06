@@ -97,7 +97,7 @@ jobs:
         cd "$consumer"
         python3 -c 'from pathlib import Path; p = Path("deps.cirru"); s = p.read_text(); line = "    |Respo/alerts.calcit |0.14.13\n"; assert s.count(line) == 1; s = s.replace(line, ""); s = s.replace("0.49.0", "0.61.0").replace("0.11.11", "0.11.18").replace("0.16.7", "0.16.12").replace("0.20.1", "0.20.7").replace("0.6.15", "0.6.19").replace("0.2.26", "0.2.34"); p.write_text(s)'
         caps --strict --ci
-        yarn up @calcit/procs@0.61.0
+        YARN_NPM_MINIMAL_AGE_GATE=0 yarn up @calcit/procs@0.61.0
         yarn install --immutable
         caps verify --toolchain
         ln -sfn "$GITHUB_WORKSPACE" .calcit/modules/alerts.calcit
