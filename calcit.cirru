@@ -1123,7 +1123,19 @@
               try-decode-map-as value $ Map respo.schema/CoordKey respo-alerts.schema/StateValue
               (:ok m) m
               (:err err)
-                raise $ str "|respo-alerts expected component state as a map, got: " err
+                match
+                  try-decode-map-as value $ Map respo.schema/CoordKey EdnValue
+                  (:ok m)
+                    decode-map-as
+                      &map:fold-kv m (&map:empty m)
+                        fn (acc k v)
+                          hint-fn $ Fn (Map respo.schema/CoordKey EdnValue) respo.schema/CoordKey EdnValue $ -> (Map respo.schema/CoordKey EdnValue)
+                          match (try-decode-map-as v Nil)
+                            (:ok _) acc
+                            (:err _) (&map:assoc acc k v)
+                      Map respo.schema/CoordKey respo-alerts.schema/StateValue
+                  (:err _)
+                    raise $ str "|respo-alerts expected component state as a map, got: " err
           :examples $ []
           :schema $ quote $ Fn State
             -> $ Map respo.schema/CoordKey schema/StateValue
@@ -1487,7 +1499,7 @@
                                         on-select! item d!
                                     match (try-decode-map-as l String)
                                       (:ok label-text) (<> label-text)
-                                      (:err _) l
+                                      (:err _) (respo.util.detect/as-element l)
                     comp-esc-listener show? on-close!
                   []
           :examples $ [] $ quote
@@ -1535,7 +1547,7 @@
             Fn
               Fn *dispatch-op (-> Unit) (:features :io :state)
               -> Unit
-            Fn (List respo.schema/CoordKey) (Map Dynamic Dynamic)
+            Fn (List respo.schema/CoordKey) (Map respo.schema/CoordKey schema/StateValue)
               Fn *dispatch-op (-> Unit) (:features :io :state)
               -> Unit
               :features :io :state
@@ -1973,7 +1985,7 @@
             Fn
               Fn *dispatch-op (-> Unit) (:features :io :state)
               -> Unit
-            Fn (List respo.schema/CoordKey) (Map Dynamic Dynamic)
+            Fn (List respo.schema/CoordKey) (Map respo.schema/CoordKey schema/StateValue)
               Fn *dispatch-op (-> Unit) (:features :io :state)
               -> Unit
               :features :io :state
@@ -2210,7 +2222,7 @@
         'style-drawer-card $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defstyle style-drawer-card
             {} $ |& $ &merge style/card
-              {} (:line-height |32px) (:height |100%) (:max-height |100vh) (:margin-right 0) (:border-radius |0px) (:max-width |50vw) (:width |24vw) (:min-width 360) (:box-shadow "|-2px 0px 24px 2px hsla(0,0%,0%,0.2)") (:transition-property |opacity,transform)
+              {} (:line-height |32px) (:height |100%) (:max-height |100vh) (:margin-right |0px) (:border-radius |0px) (:max-width |50vw) (:width |24vw) (:min-width |360px) (:box-shadow "|-2px 0px 24px 2px hsla(0,0%,0%,0.2)") (:transition-property |opacity,transform)
           :examples $ []
           :schema $ quote String
         'style-menu-item $ %{} 'CodeEntry (:doc |)
@@ -2778,7 +2790,7 @@
               :margin :auto
               :padding 16
           :examples $ []
-          :schema $ quote $ Map Tag respo-ui.schema/StyleValue
+          :schema $ quote $ Map Tag respo.schema/CssValue
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns respo-alerts.style
           :require
@@ -2837,7 +2849,14 @@
           :code $ quote $ defn updater (store op op-id op-time)
             decode-map-as
               match op
-                (:states cursor s) (update-states store cursor s)
+                (:states cursor s)
+                  assoc store :states $ decode-map-as
+                    respo.cursor/update-state-tree
+                      match (get store :states)
+                        (:some v) v
+                        (:none) ({})
+                      , cursor s
+                    , respo-alerts.schema/StateValue
                 (:hydrate-storage d) d
                 _ $ do
                   shared/console-warn! $ str "|Unknown op:" op
