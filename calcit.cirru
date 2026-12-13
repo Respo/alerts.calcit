@@ -18,7 +18,7 @@
                 state $ read-field-or states :data $ {} (:selected |) (:show-modal? false) (:show-modal-menu? false)
               div
                 {}
-                  :class-name $ str-spaced css/global css/fullscreen css/column
+                  :class-name $ join-classes ([] css/global css/fullscreen css/column) ([])
                   :style $ {} $ :padding 20
                 div ({})
                   a
@@ -26,11 +26,11 @@
                     img $ {} (:class-name style-logo)
                       :src |https://cos-sh.tiye.me/cos-up/bb4c2755050318e864b56f59145d726e-SubstractRespo.png
                 space-y 40
-                comp-hooks-usages $ decode-map-as (>> states :hooks) (Map Tag Dynamic)
+                comp-hooks-usages $ >> states :hooks
                 space-y 40
-                comp-controlled-modals $ decode-map-as (>> states :controlled) (Map Tag Dynamic)
+                comp-controlled-modals $ >> states :controlled
                 space-y 40
-                comp-demo-trigger $ decode-map-as (>> states :trigger) (Map Tag Dynamic)
+                comp-demo-trigger $ >> states :trigger
                 if dev?
                   Some $ comp-inspect |states states $ {} (:bottom 0)
                   , None
@@ -39,10 +39,11 @@
                   , None
           :examples $ []
           :schema $ quote $ Fn
-            reel.typed/State respo-alerts.schema/Op $ Map Dynamic Dynamic
+            reel.typed/State respo-alerts.schema/Op $ Map respo.schema/CoordKey respo-alerts.schema/StateValue
             Fn reel.typed/Control (-> Unit) (:features :state)
             -> respo.schema/Component
-            :features :io :state
+            :features :io :js-ffi :state
+            :open :decode
         'comp-controlled-modals $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defcomp comp-controlled-modals (states)
             let
@@ -90,7 +91,7 @@
                   .render demo-modal-menu
                   .render demo-drawer
           :examples $ []
-          :schema $ quote $ Fn (Map Tag Dynamic) (-> respo.schema/Component) (:features :io :state)
+          :schema $ quote $ Fn respo.schema/States (-> respo.schema/Component) (:features :io :js-ffi :state) (:open :decode)
         'comp-demo-trigger $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defcomp comp-demo-trigger (states)
             let
@@ -107,7 +108,7 @@
                           not $ read-bool state :visible? false
                     {}
           :examples $ []
-          :schema $ quote $ Fn (Map Tag Dynamic) (-> respo.schema/Component)
+          :schema $ quote $ Fn respo.schema/States (-> respo.schema/Component) (:open :decode)
         'comp-hooks-usages $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defcomp comp-hooks-usages (states)
             let
@@ -127,14 +128,14 @@
                 prompt-multilines-plugin $ use-prompt (>> states :multilines-prompt)
                   {} (:title "|demo multilines")
                     :text "|This would be a very long content of alerts, like some prompt... write multiple lines:"
-                    :initial $ str $ rand-int 100
+                    :initial $ str $ rand_int 100
                     :style $ {}
                     :input-class css/font-code!
                     :multiline? true
                 prompt-validation-plugin $ use-prompt (>> states :validation-prompt)
                   {} (:title |validated)
                     :text "|This would be a very long content of alerts, like some prompt... write multiple lines:"
-                    :initial $ str $ rand-int 100
+                    :initial $ str $ rand_int 100
                     :style $ {}
                     :input-class css/font-code!
                     :multiline? true
@@ -197,7 +198,7 @@
                 .render prompt-validation-plugin
                 .render alert-text-plugin
           :examples $ []
-          :schema $ quote $ Fn (Map Tag Dynamic) (-> respo.schema/Component) (:features :io :state)
+          :schema $ quote $ Fn respo.schema/States (-> respo.schema/Component) (:features :io :js-ffi :state) (:open :decode)
         'style-logo $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defstyle style-logo
             {} $ |& $ {} (:width 120)
@@ -205,11 +206,10 @@
           :schema $ quote String
         'validate-cirru-source $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn validate-cirru-source (source)
-            try
-              let
-                  forms $ parse-cirru-list source
+            match (try-parse-cirru-list source)
+              (:ok forms)
                 if (empty? forms) "|Expected at least one Cirru form" |
-              fn (error) (str error)
+              (:err error) error
           :examples $ []
           :schema $ quote $ Fn String (-> String)
           :tests $ [] $ %{} 'TestEntry (:name |rejects-empty-and-invalid-parse-results)
@@ -229,9 +229,9 @@
             respo-alerts.core :refer $ comp-modal comp-modal-menu use-alert use-confirm use-prompt use-modal use-modal-menu use-drawer as-state-map
             respo.comp.inspect :refer $ comp-inspect
             respo-alerts.style :as style
-            |@calcit/std :refer $ rand-int
+            |@calcit/std :refer $ rand_int
             respo-alerts.trigger :refer $ comp-trigger
-            respo-alerts.util :refer $ read-field read-field-or read-bool
+            respo-alerts.util :refer $ read-field read-field-or read-bool join-classes
     'respo-alerts.config $ %{} 'FileEntry
       :defs $ {}
         'dev? $ %{} 'CodeEntry (:doc |)
@@ -307,14 +307,14 @@
                 .unwrap $ first @calls
                 (:states received-cursor received-state)
                   do (assert= cursor received-cursor)
-                    assert= (Some |hello) (get received-state :text)
+                    assert= (Some |hello) (read-field received-state :text)
                 _ $ assert= true false
               match
                 .unwrap $ last @calls
                 (:states received-cursor received-state)
                   do
-                    assert= (Some true) (get received-state :show?)
-                    assert= None $ get received-state :text
+                    assert= (Some true) (read-field received-state :show?)
+                    assert= None $ read-field received-state :text
                 _ $ assert= true false
             :tags $ #{} :regression :unit
         '%confirm-actions $ %{} 'CodeEntry (:doc |)
@@ -471,13 +471,13 @@
                 .unwrap $ first @calls
                 (:states received-cursor received-state)
                   do (assert= cursor received-cursor)
-                    assert= (Some true) (get received-state :show?)
+                    assert= (Some true) (read-field received-state :show?)
                 _ $ assert= true false
               match
                 .unwrap $ last @calls
                 (:states received-cursor received-state)
                   do (assert= cursor received-cursor)
-                    assert= (Some false) (get received-state :show?)
+                    assert= (Some false) (read-field received-state :show?)
                 _ $ assert= true false
               assert= &unit $ .show plugin unit-dispatch!
               assert= &unit $ .close plugin unit-dispatch!
@@ -630,9 +630,11 @@
           :tests $ [] $ %{} 'TestEntry (:name |typed-alert-dispatch)
             :code $ quote $ let
                 cursor $ [] :alert-contract
-                state $ {} (:show? false) (:legacy |keep)
+                state $ assert-type
+                  {} (:show? false) (:legacy |keep)
+                  Map respo.schema/CoordKey schema/StateValue
                 convert $ fn (path payload)
-                  hint-fn $ Fn (List respo.schema/CoordKey) (Map Dynamic Dynamic) (-> *dispatch-op)
+                  hint-fn $ Fn (List respo.schema/CoordKey) (Map respo.schema/CoordKey schema/StateValue) (-> *dispatch-op)
                   respo-alerts.schema/Op :states path payload
                 plugin $ TypedAlertPluginState :plugin
                   respo.schema/Component :name :alert-contract :effects ([]) :listeners ([]) :tree None
@@ -650,16 +652,16 @@
                 .unwrap $ first @calls
                 (:states path payload)
                   do (assert= cursor path)
-                    assert= (Some true) (get payload :show?)
-                    assert= (Some |hello) (get payload :text)
-                    assert= (Some |keep) (get payload :legacy)
+                    assert= (Some true) (read-field payload :show?)
+                    assert= (Some |hello) (read-field payload :text)
+                    assert= (Some |keep) (read-field payload :legacy)
                 _ $ assert= true false
               match
                 .unwrap $ last @calls
                 (:states path payload)
                   do (assert= cursor path)
-                    assert= (Some false) (get payload :show?)
-                    assert= (Some |keep) (get payload :legacy)
+                    assert= (Some false) (read-field payload :show?)
+                    assert= (Some |keep) (read-field payload :legacy)
                 _ $ assert= true false
             :tags $ #{} :regression :unit
         '%typed-confirm-actions $ %{} 'CodeEntry (:doc |)
@@ -779,9 +781,11 @@
           :tests $ [] $ %{} 'TestEntry (:name |preserves-return-and-extra-state)
             :code $ quote $ let
                 cursor $ [] :modal-contract
-                state $ {} (:show? false) (:legacy |keep)
+                state $ assert-type
+                  {} (:show? false) (:legacy |keep)
+                  Map respo.schema/CoordKey schema/StateValue
                 convert $ fn (path payload)
-                  hint-fn $ Fn (List respo.schema/CoordKey) (Map Dynamic Dynamic) (-> *dispatch-op)
+                  hint-fn $ Fn (List respo.schema/CoordKey) (Map respo.schema/CoordKey schema/StateValue) (-> *dispatch-op)
                   respo-alerts.schema/Op :states path payload
                 plugin $ TypedModalPluginState :plugin
                   respo.schema/Component :name :modal-contract :effects ([]) :listeners ([]) :tree None
@@ -798,15 +802,15 @@
                 .unwrap $ first @calls
                 (:states received-cursor received-state)
                   do (assert= cursor received-cursor)
-                    assert= (Some true) (get received-state :show?)
-                    assert= (Some |keep) (get received-state :legacy)
+                    assert= (Some true) (read-field received-state :show?)
+                    assert= (Some |keep) (read-field received-state :legacy)
                 _ $ assert= true false
               match
                 .unwrap $ last @calls
                 (:states received-cursor received-state)
                   do (assert= cursor received-cursor)
-                    assert= (Some false) (get received-state :show?)
-                    assert= (Some |keep) (get received-state :legacy)
+                    assert= (Some false) (read-field received-state :show?)
+                    assert= (Some |keep) (read-field received-state :legacy)
                 _ $ assert= true false
             :tags $ #{} :regression :unit
         '%typed-modal-menu-actions $ %{} 'CodeEntry (:doc |)
@@ -901,7 +905,7 @@
           :schema $ quote Trait
         'AlertPluginState $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defenum AlertPluginState
-            :plugin respo.schema/Component (List respo.schema/CoordKey) Dynamic
+            :plugin respo.schema/Component (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue)
             :impls AlertActions
           :examples $ []
           :schema $ quote EnumDef
@@ -929,7 +933,7 @@
           :schema $ quote Trait
         'ConfirmPluginState $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defenum ConfirmPluginState
-            :plugin respo.schema/Component (List respo.schema/CoordKey) Dynamic
+            :plugin respo.schema/Component (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue)
             :impls ConfirmActions
           :examples $ []
           :schema $ quote EnumDef
@@ -949,7 +953,7 @@
           :schema $ quote Trait
         'DrawerPluginState $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defenum DrawerPluginState
-            :plugin respo.schema/Component (List respo.schema/CoordKey) Dynamic
+            :plugin respo.schema/Component (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue)
             :impls DrawerActions
           :examples $ []
           :schema $ quote EnumDef
@@ -983,19 +987,19 @@
           :schema $ quote Trait
         'ModalMenuPluginState $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defenum ModalMenuPluginState
-            :plugin respo.schema/Component (List respo.schema/CoordKey) Dynamic
+            :plugin respo.schema/Component (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue)
             :impls ModalMenuActions
           :examples $ []
           :schema $ quote EnumDef
         'ModalPluginState $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defenum ModalPluginState
-            :plugin respo.schema/Component (List respo.schema/CoordKey) Dynamic
+            :plugin respo.schema/Component (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue)
             :impls ModalActions
           :examples $ []
           :schema $ quote EnumDef
         'PluginNodeCursorState $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defenum PluginNodeCursorState
-            :plugin respo.schema/Component (List respo.schema/CoordKey) Dynamic
+            :plugin respo.schema/Component (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue)
           :examples $ []
           :schema $ quote EnumDef
         'PromptActions $ %{} 'CodeEntry (:doc |)
@@ -1028,43 +1032,49 @@
           :schema $ quote EnumDef
         'PromptPluginNodeCursorState $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defenum PromptPluginNodeCursorState
-            :plugin respo.schema/Component (List respo.schema/CoordKey) Dynamic
+            :plugin respo.schema/Component (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue)
             :impls PromptActions
           :examples $ []
           :schema $ quote EnumDef
         'TypedAlertPluginState $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defenum TypedAlertPluginState
-            :plugin respo.schema/Component (List respo.schema/CoordKey) Dynamic $ Fn (List respo.schema/CoordKey) (Map Dynamic Dynamic) (-> *dispatch-op)
+            :plugin respo.schema/Component (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue)
+              Fn (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue) (-> *dispatch-op)
             :impls AlertActions
           :examples $ []
           :schema $ quote EnumDef
         'TypedConfirmPluginState $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defenum TypedConfirmPluginState
-            :plugin respo.schema/Component (List respo.schema/CoordKey) Dynamic $ Fn (List respo.schema/CoordKey) (Map Dynamic Dynamic) (-> *dispatch-op)
+            :plugin respo.schema/Component (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue)
+              Fn (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue) (-> *dispatch-op)
             :impls ConfirmActions
           :examples $ []
           :schema $ quote EnumDef
         'TypedDrawerState $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defenum TypedDrawerState
-            :plugin respo.schema/Component (List respo.schema/CoordKey) Dynamic $ Fn (List respo.schema/CoordKey) (Map Dynamic Dynamic) (-> *dispatch-op)
+            :plugin respo.schema/Component (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue)
+              Fn (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue) (-> *dispatch-op)
             :impls DrawerActions
           :examples $ []
           :schema $ quote EnumDef
         'TypedModalMenuState $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defenum TypedModalMenuState
-            :plugin respo.schema/Component (List respo.schema/CoordKey) Dynamic $ Fn (List respo.schema/CoordKey) (Map Dynamic Dynamic) (-> *dispatch-op)
+            :plugin respo.schema/Component (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue)
+              Fn (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue) (-> *dispatch-op)
             :impls ModalMenuActions
           :examples $ []
           :schema $ quote EnumDef
         'TypedModalPluginState $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defenum TypedModalPluginState
-            :plugin respo.schema/Component (List respo.schema/CoordKey) Dynamic $ Fn (List respo.schema/CoordKey) (Map Dynamic Dynamic) (-> *dispatch-op)
+            :plugin respo.schema/Component (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue)
+              Fn (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue) (-> *dispatch-op)
             :impls ModalActions
           :examples $ []
           :schema $ quote EnumDef
         'TypedPromptPluginState $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defenum TypedPromptPluginState
-            :plugin respo.schema/Component (List respo.schema/CoordKey) Dynamic $ Fn (List respo.schema/CoordKey) (Map Dynamic Dynamic) (-> *dispatch-op)
+            :plugin respo.schema/Component (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue)
+              Fn (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue) (-> *dispatch-op)
             :impls PromptActions
           :examples $ []
           :schema $ quote EnumDef
@@ -1074,20 +1084,30 @@
           :schema $ quote EnumDef
         'as-options-map $ %{} 'CodeEntry (:doc "|在选项开放边界校验为 Tag 键 map，nil 视为空。")
           :code $ quote $ defn as-options-map (value)
-            let
-                view $ data-view value
-              match view
-                (:nil) ({})
-                (:map m)
+            if (nil? value)
+              assert-type ({}) (Map Tag schema/OptionDataValue)
+              match
+                try-decode-map-as value $ Map Dynamic Dynamic
+                (:ok m)
                   match
                     try-decode-map-as m $ Map Tag Dynamic
-                    (:ok checked) checked
+                    (:ok checked)
+                      &map:fold-kv checked
+                        assert-type ({}) (Map Tag schema/OptionDataValue)
+                        fn (acc k v)
+                          hint-fn $ Fn (Map Tag schema/OptionDataValue) Tag Dynamic
+                            -> $ Map Tag schema/OptionDataValue
+                            :open :decode
+                          match (try-decode-map-as v schema/OptionDataValue)
+                            (:ok dv) (&map:assoc acc k dv)
+                            (:err _) acc
                     (:err err)
                       raise $ str "|respo-alerts expected option keys as tags, got: " err
-                _ $ raise $ str "|respo-alerts expected options as a map, got: " (data-kind view)
+                (:err _)
+                  raise $ str "|respo-alerts expected options as a map, got: " $ data-kind value
           :examples $ []
           :schema $ quote $ Fn T
-            -> $ Map Tag Dynamic
+            -> $ Map Tag schema/OptionDataValue
             :generics T
             :open :decode
           :tests $ [] $ %{} 'TestEntry (:name |rejects-non-tag-option-key)
@@ -1114,24 +1134,43 @@
         'as-state-map $ %{} 'CodeEntry (:doc "|在组件状态的开放边界确认其为 map。")
           :code $ quote $ defn as-state-map (value)
             match
-              try-decode-map-as value $ Map Dynamic Dynamic
+              try-decode-map-as value $ Map respo.schema/CoordKey respo-alerts.schema/StateValue
               (:ok m) m
               (:err err)
-                raise $ str "|respo-alerts expected component state as a map, got: " err
+                match
+                  try-decode-map-as value $ Map respo.schema/CoordKey EdnValue
+                  (:ok m)
+                    decode-map-as
+                      &map:fold-kv m (&map:empty m)
+                        fn (acc k v)
+                          hint-fn $ Fn (Map respo.schema/CoordKey EdnValue) respo.schema/CoordKey EdnValue $ -> (Map respo.schema/CoordKey EdnValue)
+                          match (try-decode-map-as v Nil)
+                            (:ok _) acc
+                            (:err _) (&map:assoc acc k v)
+                      Map respo.schema/CoordKey respo-alerts.schema/StateValue
+                  (:err _)
+                    raise $ str "|respo-alerts expected component state as a map, got: " err
           :examples $ []
           :schema $ quote $ Fn State
-            -> $ Map Dynamic Dynamic
+            -> $ Map respo.schema/CoordKey schema/StateValue
             :generics State
+            :open :decode
         'call-modal-menu-result! $ %{} 'CodeEntry
           :doc "|Invoke the modal menu :on-result callback after verifying it is a function."
           :code $ quote $ defn call-modal-menu-result! (options result d!)
             let
-                on-result $ read-field-or options :on-result false
+                on-result $ match
+                  try-decode-map-as options $ Map Dynamic Dynamic
+                  (:ok m)
+                    match (get m :on-result)
+                      (:some v) v
+                      (:none) false
+                  (:err _) false
               if (fn? on-result)
                 do (on-result result d!) &unit
                 raise "|modal menu expects :on-result to be a function"
           :examples $ []
-          :schema $ quote $ Fn Options Dynamic
+          :schema $ quote $ Fn Options (JsNullish schema/MenuItem)
             Fn *dispatch-op $ -> Unit
             -> Unit
             :generics Options
@@ -1148,6 +1187,7 @@
               Fn *dispatch-op $ -> R
               -> R
               :generics R
+              :open :decode
             match self $
               :plugin node cursor state
               d! $ :: :states cursor $ modal-updated-state state false
@@ -1156,6 +1196,7 @@
             Fn *dispatch-op $ -> R
             -> R
             :generics R
+            :open :decode
         'comp-alert-modal $ %{} 'CodeEntry
           :doc "||Alert modal component. Shows a simple message dialog with a confirm button. Used internally by use-alert hook."
           :code $ quote $ defcomp comp-alert-modal (options show? on-read! on-close!)
@@ -1167,7 +1208,7 @@
                 if show?
                   [] $ [] 0 $ div
                     {}
-                      :class-name $ str-spaced css/fullscreen css/center style-modal-backdrop & $ read-field-list options :backdrop-class
+                      :class-name $ join-classes ([] css/fullscreen css/center style-modal-backdrop) (read-field-list options :backdrop-class)
                       :style $ read-style options :backdrop-style
                       :on-click $ fn (e d!)
                         hint-fn $ Fn respo.schema/RespoEvent
@@ -1184,7 +1225,7 @@
                         , &unit
                     div
                       {}
-                        :class-name $ str-spaced style-modal-card css/global css/column & $ read-field-list options :card-class
+                        :class-name $ join-classes ([] style-modal-card css/global css/column) (read-field-list options :card-class)
                         :style $ read-style options :card-style
                         :on-click $ fn (e d!) &unit
                       div ({})
@@ -1195,7 +1236,7 @@
                         span $ {}
                         button
                           {}
-                            :class-name $ str-spaced css/button schema/confirm-button-name & $ read-field-list options :confirm-class
+                            :class-name $ join-classes ([] css/button schema/confirm-button-name) (read-field-list options :confirm-class)
                             :style $ read-style options :confirm-style
                             :on-click $ fn (e d!)
                               hint-fn $ Fn respo.schema/RespoEvent
@@ -1212,7 +1253,10 @@
             comp-alert-modal
               {} $ :text "|Hello World"
               , show? on-read! on-close!
-          :schema $ quote $ Fn Options Bool Dynamic
+          :schema $ quote $ Fn Options Bool
+            Fn (Map Tag schema/EventDataValue)
+              Fn *dispatch-op $ -> Unit
+              -> Unit
             Fn
               Fn *dispatch-op $ -> Unit
               -> Unit
@@ -1230,12 +1274,12 @@
                 if show?
                   [] $ [] 0 $ div
                     {}
-                      :class-name $ str-spaced css/fullscreen css/center style-modal-backdrop & $ read-field-list options :backdrop-class
+                      :class-name $ join-classes ([] css/fullscreen css/center style-modal-backdrop) (read-field-list options :backdrop-class)
                       :style $ read-style options :backdrop-style
                       :on-click $ dispatch-fn (e d!) (on-close! d!)
                     div
                       {}
-                        :class-name $ str-spaced css/global css/column style-modal-card & $ read-field-list options :card-class
+                        :class-name $ join-classes ([] css/global css/column style-modal-card) (read-field-list options :card-class)
                         :style $ read-style options :card-style
                         :on-click $ fn (e d!) &unit
                       div ({})
@@ -1244,31 +1288,32 @@
                       div
                         {} $ :class-name css/row-parted
                         span $ {}
-                        button
-                          {}
-                            :class-name $ str-spaced css/button schema/confirm-button-name & $ read-field-list options :confirm-class
-                            :on-click $ dispatch-fn (e d!)
-                              let
-                                  event $ event-fields e
-                                if (contains? event :type)
-                                  do (on-confirm! event d!) (on-close! d!)
-                                  raise "|Confirm event requires :type"
-                          <> $ read-text options :button-text |Confirm
+                        button $ {}
+                          :class-name $ join-classes ([] css/button schema/confirm-button-name) (read-field-list options :confirm-class)
+                          :on-click $ dispatch-fn (e d!)
+                            let
+                                event $ event-fields e
+                              if (contains? event :type)
+                                do (on-confirm! event d!) (on-close! d!)
+                                raise "|Confirm event requires :type"
+                          :inner-text $ read-text options :confirm-text |Confirm
                     comp-esc-listener show? on-close!
                   []
           :examples $ [] $ quote
             comp-confirm-modal
               {} $ :text "|Are you sure?"
               , show? on-confirm! on-close!
-          :schema $ quote $ Fn (Map Tag OptionsValue) Bool
-            Fn (Map Tag Dynamic)
+          :schema $ quote $ Fn Options Bool
+            Fn (Map Tag schema/EventDataValue)
               Fn *dispatch-op $ -> Unit
               -> Unit
             Fn
               Fn *dispatch-op $ -> Unit
               -> Unit
             -> respo.schema/Component
-            :generics OptionsValue
+            :generics Options
+            :features :js-ffi
+            :open :decode
         'comp-drawer $ %{} 'CodeEntry
           :doc "||Drawer component. Renders a sliding panel from the side with custom content via :render function in options."
           :code $ quote $ defcomp comp-drawer (options show? on-close)
@@ -1282,21 +1327,22 @@
                 if show?
                   [] $ [] 0 $ div
                     {}
-                      :class-name $ str-spaced css/fullscreen style-drawer-backdrop & $ read-field-list options :backdrop-class
+                      :class-name $ join-classes ([] css/fullscreen style-drawer-backdrop) (read-field-list options :backdrop-class)
                       :style $ read-style options :backdrop-style
                       :on-click $ fn (e d!)
                         hint-fn $ Fn respo.schema/RespoEvent
                           Fn *dispatch-op $ -> Unit
                           -> Unit
+                          :features :js-ffi
                         let
-                            event $ .-event e
+                            event $ :event e
                           if (js-present? event)
                             browser/event-stop-propagation! $ browser/event-host event
                             , &unit
                           on-close d!
                     create-list-element :div
                       {}
-                        :class-name $ str-spaced css/global css/column style-drawer-card & $ read-field-list options :card-class
+                        :class-name $ join-classes ([] css/global css/column style-drawer-card) (read-field-list options :card-class)
                         :style $ &merge
                           assert-type
                             {} $ :padding 0
@@ -1306,16 +1352,17 @@
                       concat
                         match (read-field options :title)
                           (:some title)
-                            [] $ [] 0 $ div
-                              {} $ :class-name $ str-spaced css/center css/font-fancy! style-modal-title
-                              <> $ read-text-value title
-                          (:none) ([])
-                        [] $ [] 1 $ match (read-field options :render)
-                          (:some render) (render on-close)
+                            assert-type
+                              [] $ [] 0 $ div
+                                {} $ :class-name $ join-classes ([] css/center css/font-fancy! style-modal-title) ([])
+                                <> $ read-text-value title
+                              List $ Tuple Number respo.schema/NodeValue
                           (:none)
-                            match (read-field options :render-body)
-                              (:some render) (render on-close)
-                              (:none) (<> "|TODO render body")
+                            assert-type ([])
+                              List $ Tuple Number respo.schema/NodeValue
+                        assert-type
+                          [] $ [] 1 $ render-modal-body options on-close
+                          List $ Tuple Number respo.schema/NodeValue
                     comp-esc-listener show? on-close
                   []
           :examples $ [] $ quote
@@ -1360,41 +1407,44 @@
                 if show?
                   [] $ [] 0 $ div
                     {}
-                      :class-name $ str-spaced css/fullscreen css/center style-modal-backdrop & $ read-field-list options :backdrop-class
+                      :class-name $ join-classes ([] css/fullscreen css/center style-modal-backdrop) (read-field-list options :backdrop-class)
                       :style $ read-style options :backdrop-style
                       :on-click $ fn (e d!)
                         hint-fn $ Fn respo.schema/RespoEvent
                           Fn *dispatch-op $ -> Unit
                           -> Unit
+                          :features :js-ffi
                         let
-                            event $ .-event e
+                            event $ :event e
                           if (js-present? event)
                             browser/event-stop-propagation! $ browser/event-host event
                             , &unit
                           on-close d!
                     create-list-element :div
                       {}
-                        :class-name $ str-spaced css/global css/column style-modal-card & $ read-field-list options :card-class
+                        :class-name $ join-classes ([] css/global css/column style-modal-card) (read-field-list options :card-class)
                         :style $ &merge
-                          assert-type
-                            {} $ :padding 0
-                            Map Tag respo-ui.schema/InlineStyleValue
-                          read-style options :style
+                          &merge
+                            assert-type
+                              {} $ :padding 0
+                              Map Tag respo-ui.schema/InlineStyleValue
+                            read-style options :style
                           read-style options :card-style
                         :on-click $ fn (e d!) &unit
                       concat
                         match (read-field options :title)
                           (:some title)
-                            [] $ [] 0 $ div
-                              {} $ :class-name $ str-spaced css/center css/font-fancy! style-modal-title
-                              <> $ read-text-value title
-                          (:none) ([])
-                        [] $ [] 1 $ match (read-field options :render)
-                          (:some render) (render on-close)
+                            assert-type
+                              [] $ [] 0 $ div
+                                {} $ :class-name $ join-classes ([] css/center css/font-fancy! style-modal-title) ([])
+                                <> $ read-text-value title
+                              List $ Tuple Number respo.schema/NodeValue
                           (:none)
-                            match (read-field options :render-body)
-                              (:some render) (render on-close)
-                              (:none) (<> "|TODO render body")
+                            assert-type ([])
+                              List $ Tuple Number respo.schema/NodeValue
+                        assert-type
+                          [] $ [] 1 $ render-modal-body options on-close
+                          List $ Tuple Number respo.schema/NodeValue
                     comp-esc-listener show? on-close
                   []
           :examples $ [] $ quote
@@ -1413,73 +1463,73 @@
         'comp-modal-menu $ %{} 'CodeEntry
           :doc "||Modal menu component. Shows a modal dialog with a list of selectable items. Define items via :items in options."
           :code $ quote $ defcomp comp-modal-menu (options show? on-close! on-select!)
-            [] (effect-fade show?)
-              create-list-element :div ({})
-                if show?
-                  [] $ [] 0 $ div
+            create-list-element :div ({})
+              if show?
+                [] $ [] 0 $ div
+                  {}
+                    :class-name $ join-classes ([] css/fullscreen css/center style-modal-backdrop) (read-field-list options :backdrop-class)
+                    :style $ read-style options :backdrop-style
+                    :on-click $ fn (e d!)
+                      hint-fn $ Fn respo.schema/RespoEvent
+                        Fn *dispatch-op $ -> Unit
+                        -> Unit
+                        :features :js-ffi
+                      let
+                          event $ :event e
+                        if (js-present? event)
+                          browser/event-stop-propagation! $ browser/event-host event
+                          , &unit
+                        on-close! d!
+                  create-list-element :div
                     {}
-                      :class-name $ str-spaced css/fullscreen css/center style-modal-backdrop & $ read-field-list options :backdrop-class
-                      :style $ read-style options :backdrop-style
-                      :on-click $ fn (e d!)
-                        hint-fn $ Fn respo.schema/RespoEvent
-                          Fn *dispatch-op $ -> Unit
-                          -> Unit
-                        let
-                            event $ .-event e
-                          if (js-present? event)
-                            browser/event-stop-propagation! $ browser/event-host event
-                            , &unit
-                          on-close! d!
-                    create-list-element :div
-                      {}
-                        :class-name $ str-spaced css/global css/column style-modal-card & $ read-field-list options :card-class
-                        :style $ merge-optional-styles
-                          {} $ :padding 0
-                          read-style options :style
-                        :on-click $ fn (e d!) &unit
-                      concat
-                        match (read-field options :title)
-                          (:some title)
-                            [] $ [] 0 $ div
-                              {}
-                                :class-name $ str-spaced css/row-parted css/font-fancy!
-                                :style $ {} (:padding "|4px 8px")
-                                  :color $ hsl 0 0 70
-                              span $ {}
-                              <> $ read-text-value title
-                              span $ {} (:inner-text |Clear) (:class-name style-clear)
-                                :on-click $ fn (e d!)
-                                  hint-fn $ Fn respo.schema/RespoEvent
-                                    Fn *dispatch-op $ -> Unit
-                                    -> Unit
-                                  on-select! nil d!
-                          (:none) ([])
-                        [] $ [] 1 $ list-> ({})
-                          ->
-                            match (read-field options :items)
-                              (:some items) (menu-items items)
-                              (:none) (raise "|Menu items must be List")
-                            map $ fn (info)
-                              let
-                                  item $ match (data-view info)
-                                    (:enum e) e
-                                    (:map item-map)
-                                      :: :item (read-field-or item-map :value |) (read-field-or item-map :display |)
-                                    _ $ raise "|Unknown menu item"
-                                match item $
-                                  :item v l
-                                  [] v $ div
-                                    {} (:class-name style-menu-item)
-                                      :on-click $ fn (e d!)
-                                        hint-fn $ Fn respo.schema/RespoEvent
-                                          Fn *dispatch-op $ -> Unit
-                                          -> Unit
-                                        on-select! item d!
-                                    match (data-view l)
-                                      (:string label-text) (<> label-text)
-                                      _ l
-                    comp-esc-listener show? on-close!
-                  []
+                      :class-name $ join-classes ([] css/global css/column style-modal-card) (read-field-list options :card-class)
+                      :style $ merge-optional-styles
+                        {} $ :padding 0
+                        read-style options :style
+                      :on-click $ fn (e d!) &unit
+                    concat
+                      match (read-field options :title)
+                        (:some title)
+                          [] $ [] 0 $ div
+                            {}
+                              :class-name $ join-classes ([] css/row-parted css/font-fancy!) ([])
+                              :style $ {} (:padding "|4px 8px")
+                                :color $ hsl 0 0 70
+                            span $ {}
+                            <> $ read-text-value title
+                            span $ {} (:inner-text |Clear) (:class-name style-clear)
+                              :on-click $ fn (e d!)
+                                hint-fn $ Fn respo.schema/RespoEvent
+                                  Fn *dispatch-op $ -> Unit
+                                  -> Unit
+                                on-select!
+                                  assert-type nil $ JsNullish schema/MenuItem
+                                  , d!
+                        (:none)
+                          assert-type ([])
+                            List $ Tuple Number respo.schema/Element
+                      [] $ [] 1 $ list-> ({})
+                        map (read-menu-items options)
+                          fn (item)
+                            hint-fn $ Fn schema/MenuItem $ -> (Tuple respo.schema/CoordKey respo.schema/Element)
+                            match item $
+                              :item v l
+                              [] v $ div
+                                {} (:class-name style-menu-item)
+                                  :on-click $ fn (e d!)
+                                    hint-fn $ Fn respo.schema/RespoEvent
+                                      Fn *dispatch-op $ -> Unit
+                                      -> Unit
+                                    on-select!
+                                      assert-type item $ JsNullish schema/MenuItem
+                                      , d!
+                                match l
+                                  (String label-text)
+                                    assert-type (<> label-text) respo.schema/NodeValue
+                                  (respo.schema/Element el) (assert-type el respo.schema/NodeValue)
+                                  (respo.schema/Component comp) (assert-type comp respo.schema/NodeValue)
+                  comp-esc-listener show? on-close!
+                []
           :examples $ [] $ quote
             comp-modal-menu
               {} (:title |Choose)
@@ -1489,18 +1539,17 @@
             Fn
               Fn *dispatch-op $ -> Unit
               -> Unit
-            Fn Dynamic
+            Fn (JsNullish schema/MenuItem)
               Fn *dispatch-op $ -> Unit
               -> Unit
             -> respo.schema/Component
             :generics Options
             :features :js-ffi
-            :open :decode
         'comp-prompt-modal $ %{} 'CodeEntry
           :doc "||Prompt modal component. Shows a dialog with text input field and validation. Used internally by use-prompt hook."
           :code $ quote $ defcomp comp-prompt-modal (states options show? on-finish! on-close!)
             prompt-modal-body states options show? on-finish! on-close! $ fn (cursor payload d!)
-              d! $ :: :states cursor payload
+              d! $ :: :states cursor $ decode-map-as payload respo-alerts.schema/StateValue
           :examples $ [] $ quote
             comp-prompt-modal states
               {} (:text "|Enter name") (:placeholder |name)
@@ -1525,7 +1574,7 @@
             Fn
               Fn *dispatch-op (-> Unit) (:features :io :state)
               -> Unit
-            Fn (List respo.schema/CoordKey) (Map Dynamic Dynamic)
+            Fn (List respo.schema/CoordKey) (Map respo.schema/CoordKey schema/StateValue)
               Fn *dispatch-op (-> Unit) (:features :io :state)
               -> Unit
               :features :io :state
@@ -1682,20 +1731,64 @@
           :code $ quote $ defn event-fields (event)
             if (struct? event)
               struct-match event
-                respo.schema/RespoEvent checked $ .to-map checked
+                respo.schema/RespoEvent checked $ let
+                    m0 $ assert-type
+                      {} $ :type $ :type checked
+                      Map Tag schema/EventDataValue
+                    m1 $ match
+                      js-nullish->option $ :value checked
+                      (:some v)
+                        match v
+                          (String s) (&map:assoc m0 :value s)
+                          (Number n) (&map:assoc m0 :value n)
+                          (Bool b) (&map:assoc m0 :value b)
+                          (Tag t) (&map:assoc m0 :value t)
+                          (List _) m0
+                      (:none) m0
+                    m2 $ match
+                      js-nullish->option $ :key-code checked
+                      (:some v) (&map:assoc m1 :key-code v)
+                      (:none) m1
+                    m3 $ match
+                      js-nullish->option $ :keycode checked
+                      (:some v) (&map:assoc m2 :keycode v)
+                      (:none) m2
+                    m4 $ match
+                      js-nullish->option $ :meta? checked
+                      (:some v) (&map:assoc m3 :meta? v)
+                      (:none) m3
+                    m5 $ match
+                      js-nullish->option $ :ctrl? checked
+                      (:some v) (&map:assoc m4 :ctrl? v)
+                      (:none) m4
+                  , m5
                 _ _ $ raise "|Expected RespoEvent at DOM boundary"
-              decode-map-as event $ Map Tag Dynamic
+              match
+                try-decode-map-as event $ Map Tag schema/EventDataValue
+                (:ok m) m
+                (:err _)
+                  let
+                      raw $ decode-map-as event $ Map Tag EdnValue
+                    decode-map-as
+                      &map:fold-kv raw (&map:empty raw)
+                        fn (acc k v)
+                          hint-fn $ Fn (Map Tag EdnValue) Tag EdnValue $ -> (Map Tag EdnValue)
+                          match (try-decode-map-as v Nil)
+                            (:ok _) acc
+                            (:err _) (&map:assoc acc k v)
+                      Map Tag schema/EventDataValue
           :examples $ []
           :schema $ quote $ Fn Event
-            -> $ Map Tag Dynamic
+            -> $ Map Tag schema/EventDataValue
             :generics Event
+            :features :js-ffi
             :open :decode
           :tags $ #{} :internal
         'legacy-truthy? $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn legacy-truthy? (value)
-            if (js-nullish? value) false $ match (data-view value)
-              (:bool b) b
-              _ true
+            if (js-nullish? value) false $ match (try-decode-map-as value Bool)
+              (:ok b) b
+              (:err _) true
           :examples $ []
           :schema $ quote $ Fn V (-> Bool) (:generics V) (:features :js-ffi) (:open :reflect)
           :tests $ [] $ %{} 'TestEntry (:name |legacy-conditions)
@@ -1712,12 +1805,50 @@
           :code $ quote $ defn menu-items (value)
             match
               try-decode-map-as value $ List Dynamic
-              (:ok items) items
+              (:ok items)
+                map items $ fn (info)
+                  hint-fn $ Fn Dynamic (-> schema/MenuItemInput) (:open :decode)
+                  if (enum? info)
+                    match info
+                      (:item v l)
+                        let
+                            key $ decode-map-as v respo.schema/CoordKey
+                            label $ match (try-decode-map-as l String)
+                              (:ok s) (assert-type s schema/MenuItemLabel)
+                              (:err _)
+                                match
+                                  respo.util.detect/render-node-value $ respo.util.detect/as-render-node l
+                                  (respo.schema/Element el) (assert-type el schema/MenuItemLabel)
+                                  (respo.schema/Component comp) (assert-type comp schema/MenuItemLabel)
+                          schema/MenuItem :item key label
+                      _ $ raise "|Unknown menu item"
+                    match
+                      try-decode-map-as info $ Map Tag Dynamic
+                      (:ok item-map)
+                        let
+                            m0 $ assert-type ({}) (Map Tag schema/MenuItemFieldValue)
+                            m1 $ match (get item-map :value)
+                              (:some v)
+                                &map:assoc m0 :value $ decode-map-as v respo.schema/CoordKey
+                              (:none) m0
+                            m2 $ match (get item-map :display)
+                              (:some l)
+                                &map:assoc m1 :display $ match (try-decode-map-as l String)
+                                  (:ok s) (assert-type s schema/MenuItemFieldValue)
+                                  (:err _)
+                                    match
+                                      respo.util.detect/render-node-value $ respo.util.detect/as-render-node l
+                                      (respo.schema/Element el) (assert-type el schema/MenuItemFieldValue)
+                                      (respo.schema/Component comp) (assert-type comp schema/MenuItemFieldValue)
+                              (:none) m1
+                          , m2
+                      (:err _) (raise "|Unknown menu item")
               (:err _) (raise "|Menu items must be List")
           :examples $ []
           :schema $ quote $ Fn T
-            -> $ List Dynamic
+            -> $ List schema/MenuItemInput
             :generics T
+            :open :decode
           :tests $ []
             %{} 'TestEntry (:name |mixed-items-preserved)
               :code $ quote $ let
@@ -1728,14 +1859,20 @@
                   menu-items $ []
               :tags $ #{} :unit
             %{} 'TestEntry (:name |missing-and-invalid-containers-rejected)
-              :code $ quote $ each
-                [] nil 42 true :item |item $ {}
-                fn (value)
-                  assert= true $ try
-                    do (menu-items value) false
-                    fn (message)
-                      hint-fn $ Fn String $ -> Bool
-                      = message "|Menu items must be List"
+              :code $ quote $ let
+                  check-invalid! $ fn (value)
+                    hint-fn $ Fn T (-> Unit) (:generics T) (:open :decode)
+                    assert= true $ try
+                      do (menu-items value) false
+                      fn (message)
+                        hint-fn $ Fn String $ -> Bool
+                        = message "|Menu items must be List"
+                check-invalid! nil
+                check-invalid! 42
+                check-invalid! true
+                check-invalid! :item
+                check-invalid! |item
+                check-invalid! $ {}
               :tags $ #{} :unit
         'modal-actions-plugin $ %{} 'CodeEntry (:doc |)
           :code $ quote $ def modal-actions-plugin ModalPluginState
@@ -1749,19 +1886,21 @@
           :code $ quote $ defn modal-node (options state on-close)
             comp-modal options (modal-visible? state) on-close
           :examples $ []
-          :schema $ quote $ Fn (Map Dynamic Dynamic) (Map Dynamic Dynamic)
+          :schema $ quote $ Fn Options State
             Fn
               Fn *dispatch-op $ -> Unit
               -> Unit
             -> respo.schema/Component
+            :generics Options State
             :features :js-ffi
         'modal-updated-state $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn modal-updated-state (state show?)
             &map:assoc (as-state-map state) :show? show?
           :examples $ []
           :schema $ quote $ Fn T Bool
-            -> $ Map Dynamic Dynamic
+            -> $ Map respo.schema/CoordKey schema/StateValue
             :generics T
+            :open :decode
         'modal-visible? $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn modal-visible? (state) (read-bool state :show? false)
           :examples $ []
@@ -1829,20 +1968,16 @@
         'prompt-modal-body $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn prompt-modal-body (states options show? on-finish! on-close! write-state!)
             let
-                initial-text $ read-text options :initial |
                 cursor $ read-state-cursor states
-                state $ as-state-map $ read-field-or states :data
-                  {} (:text initial-text) (:failure |)
-                text $ read-text state :text initial-text
+                state $ as-state-map $ read-field-or states :data ({})
+                initial $ read-text options :initial |
+                text $ read-text state :text initial
                 check-submit! $ fn (d!)
                   hint-fn $ Fn
                     Fn *dispatch-op (-> Unit) (:features :io :state)
                     -> Unit
                   let
-                      validator $ read-field-or options :validator false
-                      result $ if (fn? validator)
-                        prompt-validation-error $ validator text
-                        , |
+                      result $ validate-prompt-text options text
                     if
                       not $ blank? result
                       write-state! cursor
@@ -1858,7 +1993,7 @@
                   if show?
                     [] $ [] 0 $ div
                       {}
-                        :class-name $ str-spaced css/fullscreen css/center style-modal-backdrop & $ read-field-list options :backdrop-class
+                        :class-name $ join-classes ([] css/fullscreen css/center style-modal-backdrop) (read-field-list options :backdrop-class)
                         :style $ &merge
                           assert-type
                             {} $ :line-height |32px
@@ -1872,7 +2007,7 @@
                           write-state! cursor ({}) d!
                       div
                         {}
-                          :class-name $ str-spaced css/global css/column style-modal-card & $ read-field-list options :card-class
+                          :class-name $ join-classes ([] css/global css/column style-modal-card) (read-field-list options :card-class)
                           :style $ read-style options :card-style
                           :on-click $ fn (e d!) &unit
                         div ({})
@@ -1918,14 +2053,14 @@
                                 value $ read-field-or options :multiline? false
                               respo-alerts.core/legacy-truthy? value
                             textarea $ struct-with props
-                              :class-name $ Some $ str-spaced schema/input-box-name css/textarea & (read-field-list options :input-class)
+                              :class-name $ Some $ join-classes ([] schema/input-box-name css/textarea) (read-field-list options :input-class)
                               :style $ Some $ &merge
                                 assert-type
                                   {} (:width |100%) (:min-height 120) (:max-height |50vh)
                                   Map Tag respo-ui.schema/InlineStyleValue
                                 read-style options :input-style
                             input $ struct-with props
-                              :class-name $ Some $ str-spaced schema/input-box-name css/input & (read-field-list options :input-class)
+                              :class-name $ Some $ join-classes ([] schema/input-box-name css/input) (read-field-list options :input-class)
                               :style $ Some $ &merge
                                 assert-type
                                   {} $ :width |100%
@@ -1944,14 +2079,19 @@
                               span $ {}
                           button
                             {}
-                              :class-name $ str-spaced css/button & $ read-field-list options :confirm-class
+                              :class-name $ join-classes ([] css/button) (read-field-list options :confirm-class)
                               :on-click $ fn (e d!)
                                 hint-fn $ Fn respo.schema/RespoEvent
                                   Fn *dispatch-op (-> Unit) (:features :io :state)
                                   -> Unit
                                 check-submit! d!
                             <> $ read-text options :button-text |Finish
-                      comp-esc-listener show? on-close!
+                      comp-esc-listener show? $ fn (d!)
+                        hint-fn $ Fn
+                          Fn *dispatch-op (-> Unit) (:features :io :state)
+                          -> Unit
+                        on-close! d!
+                        write-state! cursor ({}) d!
                     []
           :examples $ []
           :schema $ quote $ Fn State Options Bool
@@ -1961,7 +2101,7 @@
             Fn
               Fn *dispatch-op (-> Unit) (:features :io :state)
               -> Unit
-            Fn (List respo.schema/CoordKey) (Map Dynamic Dynamic)
+            Fn (List respo.schema/CoordKey) (Map respo.schema/CoordKey schema/StateValue)
               Fn *dispatch-op (-> Unit) (:features :io :state)
               -> Unit
               :features :io :state
@@ -1972,10 +2112,9 @@
         'prompt-placeholder $ %{} 'CodeEntry
           :doc "|Validate the optional String placeholder before constructing DOM props."
           :code $ quote $ defn prompt-placeholder (value)
-            match (data-view value)
-              (:nil) nil
-              (:string s) s
-              _ $ raise "|Prompt placeholder must be String or nil"
+            if (nil? value) nil $ match (try-decode-map-as value String)
+              (:ok s) s
+              (:err _) (raise "|Prompt placeholder must be String or nil")
           :examples $ []
           :schema $ quote $ Fn T
             -> $ JsNullish String
@@ -1992,14 +2131,19 @@
               :code $ quote $ assert= |Example (prompt-placeholder |Example)
               :tags $ #{} :unit
             %{} 'TestEntry (:name |invalid-values-rejected)
-              :code $ quote $ each
-                [] 42 true :Example ({}) ([])
-                fn (value)
-                  assert= true $ try
-                    do (prompt-placeholder value) false
-                    fn (message)
-                      hint-fn $ Fn String $ -> Bool
-                      , true
+              :code $ quote $ let
+                  check-invalid! $ fn (value)
+                    hint-fn $ Fn T (-> Unit) (:generics T) (:open :decode)
+                    assert= true $ try
+                      do (prompt-placeholder value) false
+                      fn (message)
+                        hint-fn $ Fn String $ -> Bool
+                        , true
+                check-invalid! 42
+                check-invalid! true
+                check-invalid! :Example
+                check-invalid! $ {}
+                check-invalid! $ []
               :tags $ #{} :unit
         'prompt-validation-error $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn prompt-validation-error (value)
@@ -2043,7 +2187,72 @@
                 _ _ $ raise "|Expected RespoEvent at DOM boundary"
               read-prompt-event $ event-fields event
           :examples $ []
-          :schema $ quote $ Fn respo.schema/RespoEvent (-> PromptEvent) (:open :decode)
+          :schema $ quote $ Fn respo.schema/RespoEvent (-> PromptEvent) (:features :js-ffi) (:open :decode)
+        'read-menu-items $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn read-menu-items (options)
+            let
+                raw-items $ match
+                  try-decode-map-as options $ Map Dynamic Dynamic
+                  (:ok m)
+                    match (get m :items)
+                      (:some items) items
+                      (:none) (raise "|Menu items must be List")
+                  (:err _) (raise "|Menu items must be List")
+              map (menu-items raw-items)
+                fn (info)
+                  hint-fn $ Fn schema/MenuItemInput $ -> schema/MenuItem
+                  match info
+                    (schema/MenuItem item) item
+                    (Map item-map)
+                      let
+                          v $ match (get item-map :value)
+                            (:some val) (decode-map-as val respo.schema/CoordKey)
+                            (:none) |
+                          l $ match (get item-map :display)
+                            (:some disp)
+                              match disp
+                                (String s) (assert-type s schema/MenuItemLabel)
+                                (respo.schema/Element el) (assert-type el schema/MenuItemLabel)
+                                (respo.schema/Component comp) (assert-type comp schema/MenuItemLabel)
+                                (Number n)
+                                  assert-type (str n) schema/MenuItemLabel
+                                (Tag t)
+                                  assert-type (str t) schema/MenuItemLabel
+                            (:none) (assert-type | schema/MenuItemLabel)
+                        schema/MenuItem :item v l
+          :examples $ []
+          :schema $ quote $ Fn Options
+            -> $ List schema/MenuItem
+            :generics Options
+            :open :decode
+        'read-on-read $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn read-on-read (options default-fn)
+            let
+                found $ match
+                  try-decode-map-as options $ Map Dynamic Dynamic
+                  (:ok m) (get m :on-read)
+                  (:err _) None
+              match found
+                (:some cb)
+                  if (fn? cb)
+                    fn (e d!)
+                      hint-fn $ Fn (Map Tag schema/EventDataValue)
+                        Fn *dispatch-op $ -> Unit
+                        -> Unit
+                      cb e d!
+                      , &unit
+                    , default-fn
+                (:none) default-fn
+          :examples $ []
+          :schema $ quote $ Fn Options
+            Fn (Map Tag schema/EventDataValue)
+              Fn *dispatch-op $ -> Unit
+              -> Unit
+            -> $ Fn (Map Tag schema/EventDataValue)
+              Fn *dispatch-op $ -> Unit
+              -> Unit
+            :generics Options
+            :open :decode
         'read-prompt-event $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn read-prompt-event (event)
             let
@@ -2087,17 +2296,35 @@
           :schema $ quote $ Fn T
             -> $ List respo.schema/CoordKey
             :generics T
+            :open :decode
         'read-style $ %{} 'CodeEntry
           :doc "|读取样式选项，nil 视为空 Map。沿原 guard 校验 Tag 键，每个值受检解码为 respo-ui.schema/InlineStyleValue（标量或 Option）；单属性 nil 应改为 Option :none。"
           :code $ quote $ defn read-style (options k)
             let
-                value $ read-field-or options k $ {}
-                view $ data-view value
-              match view
-                (:nil) ({})
-                (:map m)
-                  decode-map-as m $ Map Tag respo-ui.schema/InlineStyleValue
-                _ $ raise $ str "|respo-alerts expected a style map at " k "|, got: " (data-kind view)
+                found $ match (try-struct->map options)
+                  (:some m) (get m k)
+                  (:none)
+                    match
+                      try-decode-map-as options $ Map Dynamic Dynamic
+                      (:ok m) (get m k)
+                      (:err _) None
+              match found
+                (:none)
+                  assert-type ({}) (Map Tag respo-ui.schema/InlineStyleValue)
+                (:some value)
+                  if (nil? value)
+                    assert-type ({}) (Map Tag respo-ui.schema/InlineStyleValue)
+                    match
+                      try-decode-map-as value $ Map Dynamic Dynamic
+                      (:ok m)
+                        if
+                          any? (.to-list m)
+                            fn (pair)
+                              nil? $ &list:nth pair 1
+                          raise $ str "|respo-alerts style property at " k "| cannot be nil; use None"
+                          decode-map-as m $ Map Tag respo-ui.schema/InlineStyleValue
+                      (:err _)
+                        raise $ str "|respo-alerts expected a style map at " k "|, got: " $ data-kind value
           :examples $ []
           :schema $ quote $ Fn T Tag
             -> $ Map Tag respo-ui.schema/InlineStyleValue
@@ -2136,27 +2363,50 @@
           :code $ quote $ defn read-text (options k default-text)
             let
                 v $ read-field-or options k default-text
-                view $ data-view v
-              match view
-                (:nil) default-text
-                (:string s) s
-                _ $ raise $ str "|respo-alerts expected text at " k "|, got: " (data-kind view)
+              match (try-decode-map-as v String)
+                (:ok s) s
+                (:err _)
+                  raise $ str "|respo-alerts expected text at " k "|, got: " $ data-kind v
           :examples $ []
           :schema $ quote $ Fn T Tag String (-> String) (:generics T) (:open :decode)
         'read-text-value $ %{} 'CodeEntry (:doc "|把可选的显示值转成文本，nil 为空字符串。")
           :code $ quote $ defn read-text-value (value)
-            match (data-view value)
-              (:string s) s
-              (:nil) |
-              _ $ str value
+            if (nil? value) | $ match (try-decode-map-as value String)
+              (:ok s) s
+              (:err _) (str value)
           :examples $ []
           :schema $ quote $ Fn T (-> String) (:generics T) (:open :decode)
+        'render-modal-body $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn render-modal-body (options on-close)
+            let
+                found $ match
+                  try-decode-map-as options $ Map Dynamic Dynamic
+                  (:ok m)
+                    match (get m :render)
+                      (:some cb) (Some cb)
+                      (:none) (get m :render-body)
+                  (:err _) None
+              match found
+                (:some render)
+                  if (fn? render)
+                    respo.util.detect/render-node-value $ respo.util.detect/as-render-node $ render on-close
+                    <> "|TODO render body"
+                (:none) (<> "|TODO render body")
+          :examples $ []
+          :schema $ quote $ Fn Options
+            Fn
+              Fn *dispatch-op $ -> Unit
+              -> Unit
+            -> respo.schema/NodeValue
+            :generics Options
+            :open :decode
         'show-modal! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn show-modal! (self d!)
             hint-fn $ Fn ModalPluginState
               Fn *dispatch-op $ -> R
               -> R
               :generics R
+              :open :decode
             match self $
               :plugin node cursor state
               d! $ :: :states cursor $ modal-updated-state state true
@@ -2165,6 +2415,7 @@
             Fn *dispatch-op $ -> R
             -> R
             :generics R
+            :open :decode
         'store-prompt-task! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn store-prompt-task! (cursor task)
             reset! *prompt-tasks $ &map:assoc @*prompt-tasks cursor task
@@ -2192,7 +2443,7 @@
         'style-drawer-card $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defstyle style-drawer-card
             {} $ |& $ &merge style/card
-              {} (:line-height |32px) (:height |100%) (:max-height |100vh) (:margin-right 0) (:border-radius |0px) (:max-width |50vw) (:width |24vw) (:min-width 360) (:box-shadow "|-2px 0px 24px 2px hsla(0,0%,0%,0.2)") (:transition-property |opacity,transform)
+              {} (:line-height |32px) (:height |100%) (:max-height |100vh) (:margin-right |0px) (:border-radius |0px) (:max-width |50vw) (:width |24vw) (:min-width |360px) (:box-shadow "|-2px 0px 24px 2px hsla(0,0%,0%,0.2)") (:transition-property |opacity,transform)
           :examples $ []
           :schema $ quote String
         'style-menu-item $ %{} 'CodeEntry (:doc |)
@@ -2256,9 +2507,9 @@
             :tags $ #{} :regression :unit
         'use-alert $ %{} 'CodeEntry
           :doc "||Alert dialog hook. Shows a simple message box. Returns a plugin object with .show method to display the alert."
-          :code $ quote $ defplugin use-alert (states options)
+          :code $ quote $ defplugin use-alert (states raw-options)
             let
-                options $ as-options-map options
+                options $ as-options-map raw-options
                 cursor $ read-state-cursor states
                 state $ as-state-map $ read-field-or states :data
                   match (read-field options :text)
@@ -2266,7 +2517,10 @@
                       {} (:show? false) (:text text)
                     (:none)
                       {} $ :show? false
-                on-read $ read-field-or options :on-read $ fn (e d!)
+                on-read $ read-on-read raw-options $ fn (e d!)
+                  hint-fn $ Fn (Map Tag schema/EventDataValue)
+                    Fn *dispatch-op $ -> Unit
+                    -> Unit
                   d! $ :: :states cursor $ &map:assoc (as-state-map state) :show? false
                 node $ comp-alert-modal
                   match (read-field state :text)
@@ -2283,12 +2537,12 @@
               button
                 {} $ :on-click $ fn (e d!) (.show alert-plugin d! None)
                 <> |Show
-          :schema $ quote $ Fn (Map Dynamic Dynamic) (Map Dynamic Dynamic) (-> AlertPluginState)
+          :schema $ quote $ Fn State Options (-> AlertPluginState) (:generics State Options) (:features :js-ffi) (:open :decode)
         'use-alert-with $ %{} 'CodeEntry
           :doc "||Alert dialog hook. Shows a simple message box. Returns a plugin object with .show method to display the alert."
-          :code $ quote $ defn use-alert-with (states options state-op)
+          :code $ quote $ defn use-alert-with (states raw-options state-op)
             let
-                options $ as-options-map options
+                options $ as-options-map raw-options
                 cursor $ read-state-cursor states
                 state $ as-state-map $ read-field-or states :data
                   match (read-field options :text)
@@ -2296,7 +2550,10 @@
                       {} (:show? false) (:text text)
                     (:none)
                       {} $ :show? false
-                on-read $ read-field-or options :on-read $ fn (e d!)
+                on-read $ read-on-read raw-options $ fn (e d!)
+                  hint-fn $ Fn (Map Tag schema/EventDataValue)
+                    Fn *dispatch-op $ -> Unit
+                    -> Unit
                   d! $ state-op cursor $ &map:assoc (as-state-map state) :show? false
                 node $ comp-alert-modal
                   match (read-field state :text)
@@ -2307,9 +2564,12 @@
                     d! $ state-op cursor $ &map:assoc (as-state-map state) :show? false
               TypedAlertPluginState :plugin node cursor state state-op
           :examples $ []
-          :schema $ quote $ Fn (Map Dynamic Dynamic) (Map Dynamic Dynamic)
-            Fn (List respo.schema/CoordKey) (Map Dynamic Dynamic) (-> *dispatch-op)
+          :schema $ quote $ Fn State Options
+            Fn (List respo.schema/CoordKey) (Map respo.schema/CoordKey schema/StateValue) (-> *dispatch-op)
             -> TypedAlertPluginState
+            :generics State Options
+            :features :js-ffi
+            :open :decode
         'use-confirm $ %{} 'CodeEntry
           :doc "|Build a Confirm plugin from Respo states and options. Call (.show plugin dispatch! (fn () ...)) with the ordinary single-Enum dispatcher; the success task is zero-argument. Rendering does not invoke the success task. Closing clears it. The old two-argument cursor/data dispatcher is not supported."
           :code $ quote $ defplugin use-confirm (states options)
@@ -2323,7 +2583,10 @@
                     blank? $ read-text state :text |
                     , options $ &map:assoc options :text $ read-text state :text |
                   modal-visible? state
-                  dispatch-fn (e d!)
+                  fn (e d!)
+                    hint-fn $ Fn (Map Tag schema/EventDataValue)
+                      Fn *dispatch-op $ -> Unit
+                      -> Unit
                     d! $ :: :states cursor $ &map:assoc (as-state-map state) :show? false
                     (take-prompt-task! cursor) .fold
                       fn () &unit
@@ -2353,7 +2616,7 @@
                   :on-click $ fn (e d!)
                     .show-with-text confirm-plugin d! "|Confirm with dynamic text?" $ fn () $ println |Confirmed!
                 <> "|Show with text"
-          :schema $ quote $ Fn (Map Dynamic Dynamic) (Map Dynamic Dynamic) (-> ConfirmPluginState) (:features :io :state)
+          :schema $ quote $ Fn State Options (-> ConfirmPluginState) (:generics State Options) (:features :io :js-ffi :state) (:open :decode)
         'use-confirm-with $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn use-confirm-with (states options state-op)
             let
@@ -2366,7 +2629,10 @@
                     blank? $ read-text state :text |
                     , options $ &map:assoc options :text $ read-text state :text |
                   modal-visible? state
-                  dispatch-fn (e d!)
+                  fn (e d!)
+                    hint-fn $ Fn (Map Tag schema/EventDataValue)
+                      Fn *dispatch-op $ -> Unit
+                      -> Unit
                     d! $ state-op cursor $ &map:assoc (as-state-map state) :show? false
                     (take-prompt-task! cursor) .fold
                       fn () &unit
@@ -2381,10 +2647,12 @@
                     , &unit
               TypedConfirmPluginState :plugin node cursor state state-op
           :examples $ []
-          :schema $ quote $ Fn (Map Dynamic Dynamic) (Map Dynamic Dynamic)
-            Fn (List respo.schema/CoordKey) (Map Dynamic Dynamic) (-> *dispatch-op)
+          :schema $ quote $ Fn State Options
+            Fn (List respo.schema/CoordKey) (Map respo.schema/CoordKey schema/StateValue) (-> *dispatch-op)
             -> TypedConfirmPluginState
-            :features :io :state
+            :generics State Options
+            :features :io :js-ffi :state
+            :open :decode
         'use-drawer $ %{} 'CodeEntry
           :doc "||Drawer hook. Shows a panel sliding from the side. Use :render function in options to customize content. Supports :style for width and other styles."
           :code $ quote $ defn use-drawer (states options)
@@ -2406,7 +2674,7 @@
               button
                 {} $ :on-click $ fn (e d!) (.show drawer-plugin d!)
                 <> "|Open Drawer"
-          :schema $ quote $ Fn (Map Dynamic Dynamic) (Map Dynamic Dynamic) (-> DrawerPluginState)
+          :schema $ quote $ Fn State Options (-> DrawerPluginState) (:generics State Options) (:features :js-ffi) (:open :decode)
         'use-drawer-with $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn use-drawer-with (states options state-op)
             let
@@ -2418,9 +2686,12 @@
                     d! $ state-op cursor $ modal-updated-state state false
               TypedDrawerState :plugin node cursor state state-op
           :examples $ []
-          :schema $ quote $ Fn (Map Dynamic Dynamic) (Map Dynamic Dynamic)
-            Fn (List respo.schema/CoordKey) (Map Dynamic Dynamic) (-> *dispatch-op)
+          :schema $ quote $ Fn State Options
+            Fn (List respo.schema/CoordKey) (Map respo.schema/CoordKey schema/StateValue) (-> *dispatch-op)
             -> TypedDrawerState
+            :generics State Options
+            :features :js-ffi
+            :open :decode
         'use-modal $ %{} 'CodeEntry
           :doc "||Modal dialog hook. Shows a modal with custom content. Use :render function in options to customize content. Returns a plugin object."
           :code $ quote $ defn use-modal (states options)
@@ -2430,7 +2701,7 @@
                   {} $ :show? false
                 node $ modal-node options state $ fn (d!)
                   d! $ :: :states cursor $ modal-updated-state state false
-              ModalPluginState :plugin node cursor state
+              ModalPluginState :plugin node cursor $ decode-map-as state $ Map respo.schema/CoordKey respo-alerts.schema/StateValue
           :examples $ [] $ quote
             let
                 modal-plugin $ use-modal (>> states :modal)
@@ -2440,7 +2711,7 @@
               button
                 {} $ :on-click $ fn (e d!) (.show modal-plugin d!)
                 <> |Open
-          :schema $ quote $ Fn (Map Dynamic Dynamic) (Map Dynamic Dynamic) (-> ModalPluginState)
+          :schema $ quote $ Fn State Options (-> ModalPluginState) (:generics State Options) (:features :js-ffi) (:open :decode)
         'use-modal-menu $ %{} 'CodeEntry
           :doc "||Modal menu hook. Shows a modal dialog with a list of options. Define options via :items and handle selection via :on-result in options."
           :code $ quote $ defn use-modal-menu (states options)
@@ -2451,7 +2722,11 @@
                 node $ comp-modal-menu options (modal-visible? state)
                   dispatch-fn (d!)
                     d! $ :: :states cursor $ &map:assoc (as-state-map state) :show? false
-                  dispatch-fn (result d!) (call-modal-menu-result! options result d!)
+                  fn (result d!)
+                    hint-fn $ Fn (JsNullish schema/MenuItem)
+                      Fn *dispatch-op $ -> Unit
+                      -> Unit
+                    call-modal-menu-result! options result d!
                     d! $ :: :states cursor $ &map:assoc (as-state-map state) :show? false
               ModalMenuPluginState :plugin node cursor state
           :examples $ [] $ quote
@@ -2463,7 +2738,7 @@
               button
                 {} $ :on-click $ fn (e d!) (.show menu-plugin d!)
                 <> |Menu
-          :schema $ quote $ Fn (Map Dynamic Dynamic) (Map Dynamic Dynamic) (-> ModalMenuPluginState)
+          :schema $ quote $ Fn State Options (-> ModalMenuPluginState) (:generics State Options) (:features :js-ffi) (:open :decode)
         'use-modal-menu-with $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn use-modal-menu-with (states options state-op)
             let
@@ -2473,13 +2748,20 @@
                 node $ comp-modal-menu options (modal-visible? state)
                   dispatch-fn (d!)
                     d! $ state-op cursor $ modal-updated-state state false
-                  dispatch-fn (result d!) (call-modal-menu-result! options result d!)
+                  fn (result d!)
+                    hint-fn $ Fn (JsNullish schema/MenuItem)
+                      Fn *dispatch-op $ -> Unit
+                      -> Unit
+                    call-modal-menu-result! options result d!
                     d! $ state-op cursor $ modal-updated-state state false
               TypedModalMenuState :plugin node cursor state state-op
           :examples $ []
-          :schema $ quote $ Fn (Map Dynamic Dynamic) (Map Dynamic Dynamic)
-            Fn (List respo.schema/CoordKey) (Map Dynamic Dynamic) (-> *dispatch-op)
+          :schema $ quote $ Fn State Options
+            Fn (List respo.schema/CoordKey) (Map respo.schema/CoordKey schema/StateValue) (-> *dispatch-op)
             -> TypedModalMenuState
+            :generics State Options
+            :features :js-ffi
+            :open :decode
         'use-modal-with $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn use-modal-with (states options state-op)
             let
@@ -2490,18 +2772,21 @@
                   d! $ state-op cursor $ modal-updated-state state false
               TypedModalPluginState :plugin node cursor state state-op
           :examples $ []
-          :schema $ quote $ Fn (Map Dynamic Dynamic) (Map Dynamic Dynamic)
-            Fn (List respo.schema/CoordKey) (Map Dynamic Dynamic) (-> *dispatch-op)
+          :schema $ quote $ Fn State Options
+            Fn (List respo.schema/CoordKey) (Map respo.schema/CoordKey schema/StateValue) (-> *dispatch-op)
             -> TypedModalPluginState
+            :generics State Options
+            :features :js-ffi
+            :open :decode
         'use-prompt $ %{} 'CodeEntry
           :doc "||Prompt dialog hook. Shows a dialog with text input. Returns a plugin object, call .show with a callback function to receive user input text."
-          :code $ quote $ defplugin use-prompt (states options)
+          :code $ quote $ defplugin use-prompt (states raw-options)
             let
-                options $ as-options-map options
+                _ $ as-options-map raw-options
                 cursor $ read-state-cursor states
                 state $ as-state-map $ read-field-or states :data
                   {} $ :show? false
-                node $ comp-prompt-modal (>> states :modal) options (modal-visible? state)
+                node $ comp-prompt-modal (>> states :modal) raw-options (modal-visible? state)
                   fn (text d!)
                     hint-fn $ Fn String
                       Fn *dispatch-op (-> Unit) (:features :io :state)
@@ -2529,15 +2814,15 @@
                 {} $ :on-click $ fn (e d!)
                   .show prompt-plugin d! $ fn (text) (println |got: text)
                 <> |Input
-          :schema $ quote $ Fn (Map Dynamic Dynamic) (Map Dynamic Dynamic) (-> PromptPluginNodeCursorState) (:features :io :state)
+          :schema $ quote $ Fn State Options (-> PromptPluginNodeCursorState) (:generics State Options) (:features :io :js-ffi :state) (:open :decode)
         'use-prompt-with $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn use-prompt-with (states options state-op)
+          :code $ quote $ defn use-prompt-with (states raw-options state-op)
             let
-                options $ as-options-map options
+                _ $ as-options-map raw-options
                 cursor $ read-state-cursor states
                 state $ as-state-map $ read-field-or states :data
                   {} $ :show? false
-                node $ comp-prompt-modal-with (>> states :modal) options (modal-visible? state)
+                node $ comp-prompt-modal-with (>> states :modal) raw-options (modal-visible? state)
                   fn (text d!)
                     hint-fn $ Fn String
                       Fn *dispatch-op (-> Unit) (:features :io :state)
@@ -2560,10 +2845,27 @@
                     d! $ state-op cursor payload
               TypedPromptPluginState :plugin node cursor state state-op
           :examples $ []
-          :schema $ quote $ Fn (Map Dynamic Dynamic) (Map Dynamic Dynamic)
-            Fn (List respo.schema/CoordKey) (Map Dynamic Dynamic) (-> *dispatch-op)
+          :schema $ quote $ Fn State Options
+            Fn (List respo.schema/CoordKey) (Map respo.schema/CoordKey schema/StateValue) (-> *dispatch-op)
             -> TypedPromptPluginState
-            :features :io :state
+            :generics State Options
+            :features :io :js-ffi :state
+            :open :decode
+        'validate-prompt-text $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn validate-prompt-text (options text)
+            let
+                found $ match
+                  try-decode-map-as options $ Map Dynamic Dynamic
+                  (:ok m) (get m :validator)
+                  (:err _) None
+              match found
+                (:some validator)
+                  if (fn? validator)
+                    prompt-validation-error $ validator text
+                    , |
+                (:none) |
+          :examples $ []
+          :schema $ quote $ Fn Options String (-> String) (:generics Options) (:open :decode)
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns respo-alerts.core
           :require
@@ -2578,7 +2880,7 @@
             respo-alerts.style :as style
             respo-alerts.schema :as schema
             calcit.test :refer $ is
-            respo-alerts.util :refer $ focus-element! select-element! read-field read-field-or read-field-list merge-optional-styles read-bool data-kind
+            respo-alerts.util :refer $ focus-element! select-element! read-field read-field-or read-field-list merge-optional-styles read-bool data-kind join-classes
             js-ffi.browser :as browser
     'respo-alerts.main $ %{} 'FileEntry
       :defs $ {}
@@ -2586,30 +2888,29 @@
           :code $ quote $ defref *reel (typed/new-reel schema/store)
           :examples $ []
           :schema $ quote $ Ref
-            typed/State schema/Op $ Map Dynamic Dynamic
+            typed/State schema/Op $ Map respo.schema/CoordKey schema/StateValue
         'dispatch! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn dispatch! (op)
-            match (data-view op)
-              (:enum checked-op)
-                do
-                  when
-                    and config/dev? $ match checked-op
-                      (:states ignored-cursor ignored-state) false
-                      _ true
-                    shared/console-log! $ str |Dispatch: checked-op
-                  match checked-op
-                    (:states cursor value)
-                      record-op! $ schema/Op :states
-                        decode-map-as cursor $ List respo.schema/CoordKey
-                        , value
-                    (:hydrate-storage value)
-                      record-op! $ schema/Op :hydrate-storage $ match
-                        try-decode-map-as value $ Map Dynamic Dynamic
-                        (:ok m) m
-                        (:err _) (raise "|hydrated store must be a Map")
-                    _ $ shared/console-warn! $ str "|Unknown op:" checked-op
-                  , &unit
-              _ $ raise "|alert renderer operation must be an Enum"
+            if (enum? op)
+              do
+                when
+                  and config/dev? $ match op
+                    (:states ignored-cursor ignored-state) false
+                    _ true
+                  shared/console-log! $ str |Dispatch: op
+                match op
+                  (:states cursor value)
+                    record-op! $ schema/Op :states
+                      decode-map-as cursor $ List respo.schema/CoordKey
+                      decode-map-as value respo-alerts.schema/StateValue
+                  (:hydrate-storage value)
+                    record-op! $ schema/Op :hydrate-storage $ match
+                      try-decode-map-as value $ Map respo.schema/CoordKey respo-alerts.schema/StateValue
+                      (:ok m) m
+                      (:err _) (raise "|hydrated store must be a Map")
+                  _ $ shared/console-warn! $ str "|Unknown op:" op
+                , &unit
+              raise "|alert renderer operation must be an Enum"
           :examples $ []
           :schema $ quote $ Fn Input (-> Unit) (:generics Input) (:features :js-ffi :state) (:open :decode)
         'main! $ %{} 'CodeEntry (:doc |)
@@ -2659,19 +2960,23 @@
               do (remove-watch! *reel :changes) (clear-cache!)
                 add-watch! *reel :changes $ fn (reel prev) (render-app!)
                 reset! *reel $ reloaded-reel
-                hud! |ok~ |Ok
-              hud! |error build-errors
+                let
+                    show-hud! $ js-cast hud! $ Fn String String (-> Unit)
+                  show-hud! |ok~ |Ok
+              let
+                  show-hud-err! $ js-cast hud! $ Fn String JsObject (-> Unit)
+                show-hud-err! |error build-errors
             , &unit
           :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
         'reloaded-reel $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn reloaded-reel ()
             typed/refresh updater
-              assert-type @*reel $ typed/State schema/Op $ Map Dynamic Dynamic
-              assert-type schema/store $ Map Dynamic Dynamic
+              assert-type @*reel $ typed/State schema/Op $ Map respo.schema/CoordKey schema/StateValue
+              assert-type schema/store $ Map respo.schema/CoordKey schema/StateValue
           :examples $ []
           :schema $ quote $ Fn
-            -> $ typed/State schema/Op $ Map Dynamic Dynamic
+            -> $ typed/State schema/Op $ Map respo.schema/CoordKey schema/StateValue
             :features :state
         'render-app! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn render-app! ()
@@ -2698,13 +3003,49 @@
             js-ffi.shared :as shared
     'respo-alerts.schema $ %{} 'FileEntry
       :defs $ {}
+        'EventDataValue $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defunion EventDataValue Bool Number String Tag
+          :examples $ []
+        'FieldValue $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defunion FieldValue respo.schema/StateValue respo.schema/RespoEvent respo-alerts.schema/MenuItem
+          :examples $ []
+        'MenuItem $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defenum MenuItem (:item respo.schema/CoordKey MenuItemLabel)
+          :examples $ []
+          :schema $ quote EnumDef
+        'MenuItemFieldValue $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defunion MenuItemFieldValue respo.schema/CoordKey respo.schema/Element respo.schema/Component
+          :examples $ []
+        'MenuItemInput $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defunion MenuItemInput MenuItem (Map Tag MenuItemFieldValue)
+          :examples $ []
+        'MenuItemLabel $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defunion MenuItemLabel String respo.schema/Element respo.schema/Component
+          :examples $ []
         'Op $ %{} 'CodeEntry
           :doc "|Ops the demo app dispatches. Bound to Respo's :dispatch-op slot, so d! in handlers is checked against it; :states carries component state written by alerts' plugins."
           :code $ quote $ defenum Op
-            :states (List respo.schema/CoordKey) Dynamic
-            :hydrate-storage $ Map Dynamic Dynamic
+            :states (List respo.schema/CoordKey) respo-alerts.schema/StateValue
+            :hydrate-storage $ Map respo.schema/CoordKey respo-alerts.schema/StateValue
           :examples $ []
           :schema $ quote EnumDef
+        'OptionDataValue $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defunion OptionDataValue Bool String Number Tag (Option respo-ui.schema/StyleValue) (List OptionDataValue) (Map respo.schema/CoordKey OptionDataValue)
+          :examples $ []
+        'OptionValue $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defunion OptionValue respo-alerts.schema/FieldValue
+            Fn
+              Fn
+                Fn *dispatch-op $ -> Unit
+                -> Unit
+              -> respo.schema/NodeValue
+          :examples $ []
+        'StateValue $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defunion StateValue Bool String Number Tag (List StateValue) (Map respo.schema/CoordKey StateValue)
+          :examples $ []
+        'StyleMap $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ deftype StyleMap (Map respo.schema/StyleKey respo-ui.schema/InlineStyleValue)
+          :examples $ []
         'confirm-button-name $ %{} 'CodeEntry (:doc |)
           :code $ quote $ def confirm-button-name |respo-confirm-button
           :examples $ []
@@ -2719,9 +3060,10 @@
               :states $ {}
               :content |
           :examples $ []
-          :schema $ quote Map
+          :schema $ quote $ Map respo.schema/CoordKey StateValue
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns respo-alerts.schema
+          :require (respo.schema :as respo-schema) (respo-ui.schema :as respo-ui-schema)
     'respo-alerts.style $ %{} 'FileEntry
       :defs $ {}
         'backdrop $ %{} 'CodeEntry (:doc |)
@@ -2752,7 +3094,7 @@
               :margin :auto
               :padding 16
           :examples $ []
-          :schema $ quote $ Map Tag respo-ui.schema/StyleValue
+          :schema $ quote $ Map Tag respo.schema/CssValue
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns respo-alerts.style
           :require
@@ -2766,12 +3108,14 @@
             div
               {} $ :class-name style-trigger-container
               , el $ div $ {}
-                :class-name $ if show? (str-spaced style-trigger style-trigger-active) style-trigger
+                :class-name $ if show?
+                  join-classes ([] style-trigger style-trigger-active) ([])
+                  , style-trigger
                 :style $ merge-optional-styles
                   read-field-or options :trigger-style $ {}
                   if show?
                     read-field-or options :trigger-active-style $ {}
-                    , nil
+                    {}
           :examples $ [] $ quote
             comp-trigger show?
               button
@@ -2780,7 +3124,7 @@
               {}
                 :trigger-style $ {} $ :color |blue
                 :trigger-active-style $ {} $ :color |red
-          :schema $ quote $ Fn Bool respo.schema/Element Options (-> respo.schema/Component) (:generics Options)
+          :schema $ quote $ Fn Bool respo.schema/Element Options (-> respo.schema/Component) (:generics Options) (:open :decode)
         'style-trigger $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defstyle style-trigger
             {} $ |& $ {} (:border-radius |50%) (:position :absolute) (:transform "|translate(-50%,-50%)") (:top |50%) (:left |50%) (:width 0) (:height 0) (:transition-duration |300ms) (:transition-delay |100ms) (:pointer-events :none) (:z-index |900) (:opacity 1)
@@ -2804,26 +3148,37 @@
             respo-ui.css :as css
             respo.util.format :refer $ hsl
             respo.css :refer $ defstyle
-            respo-alerts.util :refer $ read-field read-field-or merge-optional-styles
+            respo-alerts.util :refer $ read-field read-field-or merge-optional-styles join-classes
     'respo-alerts.updater $ %{} 'FileEntry
       :defs $ {} $ 'updater
         %{} 'CodeEntry (:doc |)
           :code $ quote $ defn updater (store op op-id op-time)
-            as-state-map $ match op
-              (:states cursor s) (update-states store cursor s)
-              (:hydrate-storage d) d
-              _ $ do
-                shared/console-warn! $ str "|Unknown op:" op
-                , store
+            decode-map-as
+              match op
+                (:states cursor s)
+                  assoc store :states $ decode-map-as
+                    respo.cursor/update-state-tree
+                      match (get store :states)
+                        (:some v) v
+                        (:none) ({})
+                      , cursor s
+                    , respo-alerts.schema/StateValue
+                (:hydrate-storage d) d
+                _ $ do
+                  shared/console-warn! $ str "|Unknown op:" op
+                  , store
+              Map respo.schema/CoordKey respo-alerts.schema/StateValue
           :examples $ []
-          :schema $ quote $ Fn (Map Dynamic Dynamic) respo-alerts.schema/Op String Number
-            -> $ Map Dynamic Dynamic
+          :schema $ quote $ Fn (Map respo.schema/CoordKey respo-alerts.schema/StateValue) respo-alerts.schema/Op String Number
+            -> $ Map respo.schema/CoordKey respo-alerts.schema/StateValue
             :features :js-ffi
           :tests $ [] $ %{} 'TestEntry (:name |typed-demo-state-operations)
             :code $ quote $ let
-                restored $ {}
-                  :states $ {}
-                  |legacy-field 0
+                restored $ assert-type
+                  {}
+                    :states $ {}
+                    |legacy-field 0
+                  Map respo.schema/CoordKey respo-alerts.schema/StateValue
                 updated $ updater restored
                   respo-alerts.schema/Op :states ([] :panel |prompt 7)
                     {} $ :open? false
@@ -2831,7 +3186,7 @@
               assert= restored $ updater respo-alerts.schema/store (respo-alerts.schema/Op :hydrate-storage restored) |restore 0
               assert= (Some 0) (get updated |legacy-field)
               assert= (Result :ok false)
-                get-in updated $ [] :states :panel |prompt 7 :data :open?
+                get-in updated $ assert-type ([] :states :panel |prompt 7 :data :open?) (List respo.schema/CoordKey)
             :tags $ #{} :unit
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns respo-alerts.updater
@@ -2844,24 +3199,25 @@
       :defs $ {}
         'data-kind $ %{} 'CodeEntry
           :doc "|Map a calcit.core/Data view to its category tag."
-          :code $ quote $ defn data-kind (view)
-            match view
-              (:nil) :nil
-              (:bool _) :bool
-              (:number _) :number
-              (:string _) :string
-              (:tag _) :tag
-              (:symbol _) :symbol
-              (:list _) :list
-              (:map _) :map
-              (:set _) :set
-              (:fn _) :fn
-              (:enum _) :enum
-              (:struct _) :struct
-              (:ref _) :ref
-              (:other _) :other
+          :code $ quote $ defn data-kind (value)
+            cond
+                nil? value
+                , :nil
+              (bool? value) :bool
+              (number? value) :number
+              (string? value) :string
+              (tag? value) :tag
+              (symbol? value) :symbol
+              (list? value) :list
+              (map? value) :map
+              (set? value) :set
+              (fn? value) :fn
+              (enum? value) :enum
+              (struct? value) :struct
+              (ref? value) :ref
+              true :other
           :examples $ []
-          :schema $ quote $ Fn Data (-> Tag)
+          :schema $ quote $ Fn T (-> Tag) (:generics T) (:open :reflect)
         'focus-element! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn focus-element! (query)
             match (browser/query-selector query)
@@ -2869,31 +3225,42 @@
               (:some target) (browser/element-focus! target)
           :examples $ []
           :schema $ quote $ Fn String (-> Unit) (:features :js-ffi)
+        'join-classes $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn join-classes (base extra)
+            join-string (concat base extra) "| "
+          :examples $ []
+          :schema $ quote $ Fn (List String) (List String) (-> String)
         'merge-optional-styles $ %{} 'CodeEntry
           :doc "|Validate optional style containers, preserving nil and right-hand overrides. CSS key/value validation remains owned by Respo."
           :code $ quote $ defn merge-optional-styles (base active)
             let
                 read-style-opt $ fn (value)
-                  hint-fn $ Fn Dynamic $ ->
-                    Option $ Map Dynamic Dynamic
-                  match (data-view value)
-                    (:nil) None
-                    (:map m) (Some m)
-                    _ $ raise "|Style must be Map or nil"
+                  hint-fn $ Fn Dynamic
+                    -> $ Option schema/StyleMap
+                    :open :decode
+                  if (nil? value)
+                    assert-type None $ Option schema/StyleMap
+                    match (try-decode-map-as value schema/StyleMap)
+                      (:ok m) (Some m)
+                      (:err _) (raise "|Style must be Map or nil")
                 checked-base $ read-style-opt base
                 checked-active $ read-style-opt active
               match checked-base
                 (:none)
                   match checked-active
-                    (:none) nil
-                    (:some a) a
+                    (:none)
+                      assert-type nil $ JsNullish schema/StyleMap
+                    (:some a)
+                      assert-type a $ JsNullish schema/StyleMap
                 (:some b)
                   match checked-active
-                    (:none) b
-                    (:some a) (&merge b a)
+                    (:none)
+                      assert-type b $ JsNullish schema/StyleMap
+                    (:some a)
+                      assert-type (&merge b a) (JsNullish schema/StyleMap)
           :examples $ []
           :schema $ quote $ Fn B A
-            -> $ JsNullish $ Map Dynamic Dynamic
+            -> $ JsNullish schema/StyleMap
             :generics B A
             :open :decode
           :tests $ []
@@ -2916,19 +3283,24 @@
                   {} $ :color |red
               :tags $ #{} :unit
             %{} 'TestEntry (:name |invalid-containers-rejected)
-              :code $ quote $ each
-                [] 42 true :style |red $ []
-                fn (value)
-                  assert= true $ try
-                    do (merge-optional-styles value nil) false
-                    fn (message)
-                      hint-fn $ Fn String $ -> Bool
-                      = message "|Style must be Map or nil"
-                  assert= true $ try
-                    do (merge-optional-styles nil value) false
-                    fn (message)
-                      hint-fn $ Fn String $ -> Bool
-                      = message "|Style must be Map or nil"
+              :code $ quote $ let
+                  check-invalid! $ fn (value)
+                    hint-fn $ Fn T (-> Unit) (:generics T) (:open :decode)
+                    assert= true $ try
+                      do (merge-optional-styles value nil) false
+                      fn (message)
+                        hint-fn $ Fn String $ -> Bool
+                        = message "|Style must be Map or nil"
+                    assert= true $ try
+                      do (merge-optional-styles nil value) false
+                      fn (message)
+                        hint-fn $ Fn String $ -> Bool
+                        = message "|Style must be Map or nil"
+                check-invalid! 42
+                check-invalid! true
+                check-invalid! :style
+                check-invalid! |red
+                check-invalid! $ []
               :tags $ #{} :unit
         'read-bool $ %{} 'CodeEntry
           :doc "|Reads an optional Bool field from a Struct or Map, falling back to default-value when missing, nil, or non-Bool."
@@ -2940,7 +3312,7 @@
                   (:err _) default-value
               (:none) default-value
           :examples $ []
-          :schema $ quote $ Fn T Tag Bool (-> Bool) (:generics T)
+          :schema $ quote $ Fn T Tag Bool (-> Bool) (:generics T) (:open :decode)
           :tests $ [] $ %{} 'TestEntry (:name |reads-bool-fields)
             :code $ quote $ do
               assert= true $ read-bool
@@ -2961,20 +3333,26 @@
           :doc "|Reads an optional field from a Struct or Map. A missing field, a nil value, or a value that is neither container reads as None."
           :code $ quote $ defn read-field (value field)
             let
-                found $ if (struct? value)
-                  get (&struct:to-map value) field
-                  match (data-view value)
-                    (:map m) (get m field)
-                    _ None
+                found $ match (try-struct->map value)
+                  (:some m) (get m field)
+                  (:none)
+                    match
+                      try-decode-map-as value $ Map Dynamic Dynamic
+                      (:ok m) (get m field)
+                      (:err _) None
               match found
                 (:some v)
-                  match (data-view v)
-                    (:nil) None
-                    _ $ Some v
-                (:none) None
+                  if (nil? v)
+                    assert-type None $ Option schema/StateValue
+                    match (try-decode-map-as v schema/StateValue)
+                      (:ok decoded) (Some decoded)
+                      (:err _)
+                        assert-type None $ Option schema/StateValue
+                (:none)
+                  assert-type None $ Option schema/StateValue
           :examples $ []
           :schema $ quote $ Fn T Tag
-            -> $ Option Dynamic
+            -> $ Option schema/StateValue
             :generics T
             :open :decode
           :tests $ []
@@ -3003,12 +3381,18 @@
           :doc "|The field as a list of zero or one value, for spreading into `str-spaced`."
           :code $ quote $ defn read-field-list (value field)
             match (read-field value field)
-              (:some v) ([] v)
-              (:none) ([])
+              (:some v)
+                match (try-decode-map-as v String)
+                  (:ok s) ([] s)
+                  (:err _)
+                    [] $ to-lispy-string v
+              (:none)
+                assert-type ([]) (List String)
           :examples $ []
           :schema $ quote $ Fn T Tag
-            -> $ List Dynamic
+            -> $ List String
             :generics T
+            :open :decode
           :tests $ [] $ %{} 'TestEntry (:name |lists-present-values)
             :code $ quote $ do
               assert= ([] |a)
@@ -3019,7 +3403,8 @@
                 read-field-list
                   {} $ :class nil
                   , :class
-              assert= |x $ str-spaced |x & $ read-field-list ({}) :class
+              assert= |x $ join-classes ([] |x)
+                read-field-list ({}) :class
         'read-field-or $ %{} 'CodeEntry
           :doc "|The field, or `fallback` when it is missing or nil."
           :code $ quote $ defn read-field-or (value field fallback)
@@ -3027,7 +3412,7 @@
               (:some v) v
               (:none) fallback
           :examples $ []
-          :schema $ quote $ Fn T Tag Fallback (-> Dynamic) (:generics T Fallback)
+          :schema $ quote $ Fn T Tag schema/StateValue (-> schema/StateValue) (:generics T) (:open :decode)
           :tests $ [] $ %{} 'TestEntry (:name |falls-back-on-absence)
             :code $ quote $ do
               assert= 0 $ read-field-or ({}) :n 0
@@ -3047,4 +3432,4 @@
           :schema $ quote $ Fn String (-> Unit) (:features :js-ffi)
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns respo-alerts.util
-          :require $ js-ffi.browser :as browser
+          :require (js-ffi.browser :as browser) (respo-alerts.schema :as schema)

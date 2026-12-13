@@ -17,13 +17,13 @@ test('overlay cursor decoding preserves mixed coordinates and checks custom stat
   const cursorKey = c.newTag('cursor');
   const withCursor = (value) => c._$n__$M_(cursorKey, value);
   assert.ok(c._$e_(read_state_cursor(withCursor(cursor)), cursor));
-  assert.equal(read_state_cursor(c._$n__$M_()).toArray().length, 0);
-  assert.equal(read_state_cursor(withCursor(null)).toArray().length, 0);
+  assert.equal(read_state_cursor(c._$n__$M_()).length, 0);
+  assert.equal(read_state_cursor(withCursor(null)).length, 0);
   assert.throws(() => read_state_cursor(withCursor(c._$L_(true))));
 });
 
 test('legacy prompt fields retain falsey fallback and canonical precedence', () => {
-  const field = (event, name) => event.values[event.fields.findIndex((tag) => tag.value === name)];
+  const field = (event, name) => event[name];
   const read = (source) => read_prompt_event(c.parse_cirru_edn(source));
   for (const value of [null, undefined, false]) assert.equal(legacy_truthy_$q_(value), false);
   for (const value of [true, 0, '']) assert.equal(legacy_truthy_$q_(value), true);
@@ -42,12 +42,14 @@ test('legacy prompt fields retain falsey fallback and canonical precedence', () 
 
 const respoEvent = (source, nativeEvent) => {
   const fields = c.parse_cirru_edn(source);
-  return c._$n__PCT__$M_(RespoEvent, ...RespoEvent.fields.flatMap(tag => {
-    const value = fields.get(tag);
-    const fallback = tag.value === 'type' ? c.newTag('keydown')
-      : tag.value === 'event' || tag.value === 'original-event' ? nativeEvent : null;
-    return [tag, value == null ? fallback : value];
-  }));
+  const out = { __struct: 'respo.schema/RespoEvent' };
+  for (const name of RespoEvent.fields) {
+    const value = fields.get(c.newTag(name));
+    const fallback = name === 'type' ? c.newTag('keydown')
+      : name === 'event' || name === 'original-event' ? nativeEvent : null;
+    out[name] = value == null ? fallback : value;
+  }
+  return Object.freeze(out);
 };
 
 test('canonical attached tests replay on native and generated JavaScript', async () => {
@@ -100,7 +102,7 @@ test('canonical attached tests replay on native and generated JavaScript', async
         JSON.stringify(['defn', target.split('/')[1], [], attached.code, '&unit'])]);
       operations.push(['edit', 'schema', target, '--input-format', 'json-ast', '--code',
         JSON.stringify(['::', "'Fn", ['{}', [':args', ['[]']], [':return', "'Unit"],
-          [':features', ['#{}', ...ownerFeatures]]]])]);
+          [':features', ['#{}', ...ownerFeatures]], [':open', ':decode']]])]);
       calls.push([target]);
     }
     const entry = 'respo-alerts.core/replay-attached!';
@@ -144,24 +146,26 @@ test('canonical attached tests replay on native and generated JavaScript', async
   }
 });
 
+/** Extract the tag name from a Calcit Symbol tag (e.g. Symbol(:div) -> 'div'). */
+const tagName = (tag) => typeof tag === 'symbol' ? tag.description?.replace(/^:/, '') : tag?.value;
+
 /** Find the first named Element in the local nominal component tree without revisiting objects. */
 function findElement(node, name, seen = new WeakSet()) {
   if (node === null || typeof node !== 'object' || seen.has(node)) return null;
   seen.add(node);
-  if (node.name?.value === 'Element') {
-    const fields = node.fields.map((field) => field.value);
-    if (node.values[fields.indexOf('name')]?.value === name) return node;
-  }
-  for (const key of ['values', 'extra', 'value', 'chunk']) {
-    if (!Array.isArray(node[key])) continue;
-    for (const child of node[key]) {
-      const found = findElement(child, name, seen);
-      if (found !== null) return found;
-    }
+  if (node.__struct === 'respo.schema/Element' && tagName(node.name) === name) {
+    return node;
   }
   if (Array.isArray(node)) {
     for (const child of node) {
       const found = findElement(child, name, seen);
+      if (found !== null) return found;
+    }
+    return null;
+  }
+  for (const key of ['tree', 'fields', 'children', 'node']) {
+    if (node[key] !== undefined && node[key] !== null) {
+      const found = findElement(node[key], name, seen);
       if (found !== null) return found;
     }
   }
@@ -171,10 +175,9 @@ function findElement(node, name, seen = new WeakSet()) {
 /** Read a rendered Element's callback, failing if the expected handler is absent. */
 function eventHandler(element, name = 'click') {
   assert.ok(element, 'event target must be rendered');
-  const events = element.values[element.fields.findIndex((field) => field.value === 'event')];
-  const index = events.chunk.findIndex((key) => key?.value === name);
-  assert.ok(index >= 0, `target must have a ${name} handler`);
-  return events.chunk[index + 1];
+  const handler = element.event?.get?.(c.newTag(name));
+  assert.ok(typeof handler === 'function', `target must have a ${name} handler`);
+  return handler;
 }
 
 test('confirm delivers the checked event map and dispatch before closing', () => {
@@ -223,23 +226,24 @@ test('menu renders and selects Enum and Map items, including clear and style ove
   // The title's Clear button is the first span with a click handler.
   const findClick = (node, text) => {
     if (node === null || typeof node !== 'object') return null;
-    if (node.name?.value === 'Element') {
+    if (node.__struct === 'respo.schema/Element') {
       const markup = make_string(node);
       if (markup.includes(text) && !markup.includes('<div', 1)) {
-        const events = node.values[node.fields.findIndex((field) => field.value === 'event')];
-        if (events?.chunk?.some((key) => key?.value === 'click')) return node;
+        if (node.event?.has?.(c.newTag('click'))) return node;
       }
     }
-    for (const key of ['values', 'extra', 'value', 'chunk']) {
-      if (!Array.isArray(node[key])) continue;
-      for (const child of node[key]) {
+    if (Array.isArray(node)) {
+      for (const child of node) {
         const found = findClick(child, text);
         if (found !== null) return found;
       }
+      return null;
     }
-    if (Array.isArray(node)) for (const child of node) {
-      const found = findClick(child, text);
-      if (found !== null) return found;
+    for (const key of ['tree', 'fields', 'children', 'node']) {
+      if (node[key] !== undefined && node[key] !== null) {
+        const found = findClick(node[key], text);
+        if (found !== null) return found;
+      }
     }
     return null;
   };
@@ -267,12 +271,12 @@ test('prompt input and keyboard handlers preserve state and callbacks in both mo
 
     eventHandler(control, 'input')(c.parse_cirru_edn('{} (:type :input) (:value "|更新文本 🐈")'), dispatch);
     const changed = updates.at(-1);
-    assert.equal(changed.tag.value, 'states');
-    assert.deepEqual(c.to_js_data(changed.extra[0]), []);
-    assert.equal(c.to_js_data(changed.extra[1]).text, text);
+    assert.equal(changed.tag, 'states');
+    assert.deepEqual(c.to_js_data(changed.fields[0]), []);
+    assert.equal(c.to_js_data(changed.fields[1]).text, text);
     assert.deepEqual(calls, []);
 
-    control = findElement(render(c.assoc(states, c.turn_tag('data'), changed.extra[1])), name);
+    control = findElement(render(new Map([...states, [c.newTag('data'), changed.fields[1]]])), name);
     let prevented = 0;
     const nativeEvent = { preventDefault() { prevented += 1; } };
     if (multiline) {
@@ -283,13 +287,13 @@ test('prompt input and keyboard handlers preserve state and callbacks in both mo
     eventHandler(control, 'keydown')(respoEvent(`{} (:key-code 13) (:meta? ${multiline})`, nativeEvent), dispatch);
     assert.equal(prevented, 1, 'consume submit Enter before a callback can focus a new button');
     assert.deepEqual(calls, [['finish', text, dispatch], ['close', dispatch]]);
-    assert.equal(updates.at(-1).extra[1].chunk.length, 0);
+    assert.equal(updates.at(-1).fields[1].size, 0);
 
     calls.length = 0;
     updates.length = 0;
     eventHandler(control, 'keydown')(c.parse_cirru_edn('{} (:key-code 27)'), dispatch);
     assert.deepEqual(calls, [['close', dispatch]]);
-    assert.equal(updates.at(-1).extra[1].chunk.length, 0);
+    assert.equal(updates.at(-1).fields[1].size, 0);
   }
 });
 
@@ -303,16 +307,14 @@ test('prompt reopens with its current initial value after submitting', () => {
 
   const button = findElement(component, 'button');
   assert.ok(button, 'prompt submit button must be rendered');
-  const event = button.values[button.fields.findIndex((field) => field.value === 'event')];
-  const clickIndex = event.chunk.findIndex((key) => key?.value === 'click');
-  assert.ok(clickIndex >= 0, 'submit button must have a click handler');
-  event.chunk[clickIndex + 1]({}, (op) => {
-    assert.equal(op.tag.value, 'states', 'component state goes out as a :states op');
-    updates.push(op.extra[1]);
+  const click = eventHandler(button, 'click');
+  click({}, (op) => {
+    assert.equal(op.tag, 'states', 'component state goes out as a :states op');
+    updates.push(op.fields[1]);
   });
 
   assert.deepEqual(submitted, ['saved-text']);
-  assert.equal(updates.at(-1)?.chunk?.length, 0, 'closing must discard stale input state');
+  assert.equal(updates.at(-1)?.size, 0, 'closing must discard stale input state');
   const updatedOptions = c.parse_cirru_edn('{} (:initial |updated-text)');
   const reopened = comp_prompt_modal(c.parse_cirru_edn('{} (:cursor $ []) (:data $ {})'),
     updatedOptions, true, () => {}, () => {});
@@ -354,14 +356,14 @@ for (const multiline of [false, true]) {
   }
 }
 
-/** Read one field from a nominal Calcit record. */
-const recordField = (record, name) => record.values[record.fields.findIndex((field) => field.value === name)];
+/** Read one field from a nominal Calcit struct. */
+const recordField = (record, name) => record[name];
 /** Unwrap a component's rendered root Element; optional subtrees must not leave an empty root. */
-const rootElement = (component) => recordField(component, 'tree').extra[0].extra[0];
+const rootElement = (component) => recordField(component, 'tree').fields[0].fields[0];
 /** List the keyed child pairs of an Element, in render order. */
-const childPairs = (element) => [...recordField(element, 'children').items()];
+const childPairs = (element) => [...recordField(element, 'children')];
 const childKeys = (element) => childPairs(element).map((pair) => recordField(pair, 'key'));
-const childElement = (element, index) => recordField(childPairs(element)[index], 'node').extra[0].extra[0];
+const childElement = (element, index) => recordField(childPairs(element)[index], 'node').fields[0].fields[0];
 
 test('optional modal subtrees render as keyed children without implicit nil (#2121)', () => {
   const noop = () => {};
@@ -423,7 +425,7 @@ test('typed modal forwards close dispatch and preserves extra state', () => {
   const opts = c._$n__$M_(c.newTag('render'), (close) => { onClose = close; return comp_modal(c._$n__$M_(), false, () => {}); });
   const ops = [];
   const plugin = use_modal_with(initial, opts, (cursor, payload) => ({ cursor, payload }));
-  assert.match(make_string(plugin.extra[0]), /style-modal-card/);
+  assert.match(make_string(plugin.fields[0]), /style-modal-card/);
   assert.equal(typeof onClose, 'function');
   onClose((op) => { ops.push(op); });
   assert.equal(ops.length, 1);
@@ -438,7 +440,8 @@ test('typed drawer uses caller operations for show and close', () => {
   const opts = c._$n__$M_(c.newTag('render'), (close) => { onClose = close; return comp_modal(c._$n__$M_(), false, () => {}); });
   const updates = [];
   const plugin = use_drawer_with(initial, opts, (cursor, payload) => ({ cursor, payload }));
-  const method = (name) => _PCT_typed_drawer_actions.values[_PCT_typed_drawer_actions.fields.findIndex((field) => field.value === name)];
+  const implSym = Object.getOwnPropertySymbols(_PCT_typed_drawer_actions).find((sym) => typeof _PCT_typed_drawer_actions[sym] === 'object');
+  const method = (name) => _PCT_typed_drawer_actions[implSym][name];
   const dispatch = (op) => { updates.push(op); };
   method('show')(plugin, dispatch);
   method('close')(plugin, dispatch);
@@ -470,10 +473,10 @@ test('typed prompt preserves input, validation and submit dispatch', () => {
   eventHandler(findElement(invalid, 'button'))({}, dispatch);
   assert.equal(updates.at(-1).payload.get(c.newTag('failure')), 'invalid');
   assert.deepEqual(calls, []);
-  const updated = c.assoc(initial, c.newTag('data'), c.parse_cirru_edn('{} (:text |ok) (:legacy |keep)'));
+  const updated = new Map([...initial, [c.newTag('data'), c.parse_cirru_edn('{} (:text |ok) (:legacy |keep)')]]);
   eventHandler(findElement(render(updated), 'button'))({}, dispatch);
   assert.deepEqual(calls, [['finish', 'ok', dispatch], ['close', dispatch]]);
-  assert.equal(updates.at(-1).payload.chunk.length, 0);
+  assert.equal(updates.at(-1).payload.size, 0);
 });
 
 
@@ -481,7 +484,7 @@ test('typed alert uses the caller operation for both close and default read', ()
   const states = c.parse_cirru_edn('{} (:cursor $ [] :alert |mixed 2) (:data $ {} (:show? true) (:text |hello) (:legacy |keep))');
   const updates = [];
   const plugin = use_alert_with(states, c._$n__$M_(), (cursor, payload) => ({ cursor, payload }));
-  eventHandler(findElement(plugin.extra[0], 'button'))(c._$n__$M_(), (op) => updates.push(op));
+  eventHandler(findElement(plugin.fields[0], 'button'))(c._$n__$M_(), (op) => updates.push(op));
   assert.equal(updates.length, 2);
   for (const op of updates) {
     assert.ok(c._$e_(op.cursor, c.parse_cirru_edn('[] :alert |mixed 2')));
