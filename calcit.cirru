@@ -1524,9 +1524,10 @@
                                       assert-type item $ JsNullish schema/MenuItem
                                       , d!
                                 match l
-                                  (String label-text) (<> label-text)
-                                  (respo.schema/Element el) el
-                                  (respo.schema/Component comp) (respo.util.detect/as-element comp)
+                                  (String label-text)
+                                    assert-type (<> label-text) respo.schema/NodeValue
+                                  (respo.schema/Element el) (assert-type el respo.schema/NodeValue)
+                                  (respo.schema/Component comp) (assert-type comp respo.schema/NodeValue)
                   comp-esc-listener show? on-close!
                 []
           :examples $ [] $ quote
@@ -1815,7 +1816,10 @@
                             label $ match (try-decode-map-as l String)
                               (:ok s) (assert-type s schema/MenuItemLabel)
                               (:err _)
-                                assert-type (respo.util.detect/as-element l) schema/MenuItemLabel
+                                match
+                                  respo.util.detect/render-node-value $ respo.util.detect/as-render-node l
+                                  (respo.schema/Element el) (assert-type el schema/MenuItemLabel)
+                                  (respo.schema/Component comp) (assert-type comp schema/MenuItemLabel)
                           schema/MenuItem :item key label
                       _ $ raise "|Unknown menu item"
                     match
@@ -1832,7 +1836,10 @@
                                 &map:assoc m1 :display $ match (try-decode-map-as l String)
                                   (:ok s) (assert-type s schema/MenuItemFieldValue)
                                   (:err _)
-                                    assert-type (respo.util.detect/as-element l) schema/MenuItemFieldValue
+                                    match
+                                      respo.util.detect/render-node-value $ respo.util.detect/as-render-node l
+                                      (respo.schema/Element el) (assert-type el schema/MenuItemFieldValue)
+                                      (respo.schema/Component comp) (assert-type comp schema/MenuItemFieldValue)
                               (:none) m1
                           , m2
                       (:err _) (raise "|Unknown menu item")
