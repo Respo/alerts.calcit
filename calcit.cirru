@@ -3202,6 +3202,12 @@
             respo-alerts.core :refer $ as-state-map
     'respo-alerts.util $ %{} 'FileEntry
       :defs $ {}
+        'ReadFieldProbe $ %{} 'CodeEntry
+          :doc "|Internal fixture struct for read-field struct test."
+          :code $ quote $ defstruct ReadFieldProbe (:value Number)
+          :examples $ []
+          :schema $ quote StructDef
+          :tags $ #{} :internal
         'data-kind $ %{} 'CodeEntry
           :doc "|Map a calcit.core/Data view to its category tag."
           :code $ quote $ defn data-kind (value)
@@ -3379,8 +3385,7 @@
                     , :show?
             %{} 'TestEntry (:name |reads-struct-fields)
               :code $ quote $ let
-                  Probe $ defstruct Probe $ :value Number
-                  probe $ %{} Probe $ :value 1
+                  probe $ ReadFieldProbe :value 1
                 assert= (Some 1) (read-field probe :value)
                 assert= None $ read-field probe :missing
         'read-field-list $ %{} 'CodeEntry
