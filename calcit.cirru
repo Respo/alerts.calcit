@@ -890,6 +890,7 @@
           :schema $ quote $ Ref
             Map (List respo.schema/CoordKey)
               Fn String (-> Unit) (:features :io :state)
+            :open :cache
         'AlertActions $ %{} 'CodeEntry (:doc |)
           :code $ quote $ deftrait AlertActions
             .render $ Fn Self $ -> respo.schema/Component
@@ -1729,54 +1730,56 @@
         'event-fields $ %{} 'CodeEntry
           :doc "|At the raw DOM/legacy callback boundary, validate nominal RespoEvent or a Tag-key Map; retain legacy field semantics and rejection behavior."
           :code $ quote $ defn event-fields (event)
-            if (struct? event)
-              struct-match event
-                respo.schema/RespoEvent checked $ let
-                    m0 $ assert-type
-                      {} $ :type $ :type checked
-                      Map Tag schema/EventDataValue
-                    m1 $ match
-                      js-nullish->option $ :value checked
-                      (:some v)
-                        match v
-                          (String s) (&map:assoc m0 :value s)
-                          (Number n) (&map:assoc m0 :value n)
-                          (Bool b) (&map:assoc m0 :value b)
-                          (Tag t) (&map:assoc m0 :value t)
-                          (List _) m0
-                      (:none) m0
-                    m2 $ match
-                      js-nullish->option $ :key-code checked
-                      (:some v) (&map:assoc m1 :key-code v)
-                      (:none) m1
-                    m3 $ match
-                      js-nullish->option $ :keycode checked
-                      (:some v) (&map:assoc m2 :keycode v)
-                      (:none) m2
-                    m4 $ match
-                      js-nullish->option $ :meta? checked
-                      (:some v) (&map:assoc m3 :meta? v)
-                      (:none) m3
-                    m5 $ match
-                      js-nullish->option $ :ctrl? checked
-                      (:some v) (&map:assoc m4 :ctrl? v)
-                      (:none) m4
-                  , m5
-                _ _ $ raise "|Expected RespoEvent at DOM boundary"
-              match
-                try-decode-map-as event $ Map Tag schema/EventDataValue
-                (:ok m) m
-                (:err _)
-                  let
-                      raw $ decode-map-as event $ Map Tag EdnValue
-                    decode-map-as
-                      &map:fold-kv raw (&map:empty raw)
-                        fn (acc k v)
-                          hint-fn $ Fn (Map Tag EdnValue) Tag EdnValue $ -> (Map Tag EdnValue)
-                          match (try-decode-map-as v Nil)
-                            (:ok _) acc
-                            (:err _) (&map:assoc acc k v)
-                      Map Tag schema/EventDataValue
+            match (try-struct->map event)
+              (:some _)
+                struct-match event
+                  respo.schema/RespoEvent checked $ let
+                      m0 $ assert-type
+                        {} $ :type $ :type checked
+                        Map Tag schema/EventDataValue
+                      m1 $ match
+                        js-nullish->option $ :value checked
+                        (:some v)
+                          match v
+                            (String s) (&map:assoc m0 :value s)
+                            (Number n) (&map:assoc m0 :value n)
+                            (Bool b) (&map:assoc m0 :value b)
+                            (Tag t) (&map:assoc m0 :value t)
+                            (List _) m0
+                        (:none) m0
+                      m2 $ match
+                        js-nullish->option $ :key-code checked
+                        (:some v) (&map:assoc m1 :key-code v)
+                        (:none) m1
+                      m3 $ match
+                        js-nullish->option $ :keycode checked
+                        (:some v) (&map:assoc m2 :keycode v)
+                        (:none) m2
+                      m4 $ match
+                        js-nullish->option $ :meta? checked
+                        (:some v) (&map:assoc m3 :meta? v)
+                        (:none) m3
+                      m5 $ match
+                        js-nullish->option $ :ctrl? checked
+                        (:some v) (&map:assoc m4 :ctrl? v)
+                        (:none) m4
+                    , m5
+                  _ _ $ raise "|Expected RespoEvent at DOM boundary"
+              (:none)
+                match
+                  try-decode-map-as event $ Map Tag schema/EventDataValue
+                  (:ok m) m
+                  (:err _)
+                    let
+                        raw $ decode-map-as event $ Map Tag EdnValue
+                      decode-map-as
+                        &map:fold-kv raw (&map:empty raw)
+                          fn (acc k v)
+                            hint-fn $ Fn (Map Tag EdnValue) Tag EdnValue $ -> (Map Tag EdnValue)
+                            match (try-decode-map-as v Nil)
+                              (:ok _) acc
+                              (:err _) (&map:assoc acc k v)
+                        Map Tag schema/EventDataValue
           :examples $ []
           :schema $ quote $ Fn Event
             -> $ Map Tag schema/EventDataValue
@@ -2164,28 +2167,30 @@
         'read-dom-prompt-event $ %{} 'CodeEntry
           :doc "|Read the concrete Respo event without converting it into a heterogeneous map."
           :code $ quote $ defn read-dom-prompt-event (event)
-            if (struct? event)
-              struct-match event
-                respo.schema/RespoEvent checked $ PromptEvent :text
-                  match
-                    try-decode-map-as (:value checked) 'String
-                    (:ok raw) raw
-                    (:err _) |
-                  , :keycode
-                    .unwrap-or
-                      js-nullish->option $ :key-code checked
+            match (try-struct->map event)
+              (:some _)
+                struct-match event
+                  respo.schema/RespoEvent checked $ PromptEvent :text
+                    match
+                      try-decode-map-as (:value checked) 'String
+                      (:ok raw) raw
+                      (:err _) |
+                    , :keycode
                       .unwrap-or
-                        js-nullish->option $ :keycode checked
-                        , 0
-                    , :meta?
-                      .unwrap-or
-                        js-nullish->option $ :meta? checked
-                        , false
-                      , :ctrl? $ .unwrap-or
-                        js-nullish->option $ :ctrl? checked
-                        , false
-                _ _ $ raise "|Expected RespoEvent at DOM boundary"
-              read-prompt-event $ event-fields event
+                        js-nullish->option $ :key-code checked
+                        .unwrap-or
+                          js-nullish->option $ :keycode checked
+                          , 0
+                      , :meta?
+                        .unwrap-or
+                          js-nullish->option $ :meta? checked
+                          , false
+                        , :ctrl? $ .unwrap-or
+                          js-nullish->option $ :ctrl? checked
+                          , false
+                  _ _ $ raise "|Expected RespoEvent at DOM boundary"
+              (:none)
+                read-prompt-event $ event-fields event
           :examples $ []
           :schema $ quote $ Fn respo.schema/RespoEvent (-> PromptEvent) (:features :js-ffi) (:open :decode)
         'read-menu-items $ %{} 'CodeEntry (:doc |)
@@ -3213,11 +3218,12 @@
               (set? value) :set
               (fn? value) :fn
               (enum? value) :enum
-              (struct? value) :struct
+              (.some? (try-struct->map value))
+                , :struct
               (ref? value) :ref
               true :other
           :examples $ []
-          :schema $ quote $ Fn T (-> Tag) (:generics T) (:open :reflect)
+          :schema $ quote $ Fn T (-> Tag) (:generics T) (:open :decode)
         'focus-element! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn focus-element! (query)
             match (browser/query-selector query)
