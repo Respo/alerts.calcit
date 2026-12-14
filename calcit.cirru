@@ -40,7 +40,7 @@
           :examples $ []
           :schema $ quote $ Fn
             reel.typed/State respo-alerts.schema/Op $ Map respo.schema/CoordKey respo-alerts.schema/StateValue
-            Fn reel.typed/Control (-> Unit) (:features :state)
+            Fn reel.typed/Control (-> Unit) (:features :io :js-ffi :state)
             -> respo.schema/Component
             :features :io :js-ffi :state
             :open :decode
@@ -890,7 +890,6 @@
           :schema $ quote $ Ref
             Map (List respo.schema/CoordKey)
               Fn String (-> Unit) (:features :io :state)
-            :open :cache
         'AlertActions $ %{} 'CodeEntry (:doc |)
           :code $ quote $ deftrait AlertActions
             .render $ Fn Self $ -> respo.schema/Component
@@ -2917,13 +2916,12 @@
                 , &unit
               raise "|alert renderer operation must be an Enum"
           :examples $ []
-          :schema $ quote $ Fn Input (-> Unit) (:generics Input) (:features :js-ffi :state) (:open :decode)
+          :schema $ quote $ Fn Input (-> Unit) (:generics Input) (:features :io :js-ffi :state) (:open :decode)
         'main! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn main! ()
             println "|Running mode:" $ if config/dev? |dev |release
             if config/dev? $ calcit.js/load-console-formatter!
             render-app!
-            add-watch! *reel :changes $ fn (reel prev) (render-app!)
             listen-devtools! |a on-control!
             ; js/window.addEventListener |beforeunload $ fn (event) (persist-storage!)
             ; js/setInterval persist-storage! 60000
@@ -2942,9 +2940,10 @@
         'on-control! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn on-control! (control)
             reset! *reel $ typed/apply-control updater @*reel control
+            render-app!
             , &unit
           :examples $ []
-          :schema $ quote $ Fn typed/Control (-> Unit) (:features :state)
+          :schema $ quote $ Fn typed/Control (-> Unit) (:features :io :js-ffi :state)
         'persist-storage! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn persist-storage! ()
             browser/storage-set!
@@ -2956,15 +2955,16 @@
         'record-op! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn record-op! (action)
             reset! *reel $ typed/record-op updater @*reel action (generate-id!) (shared/now-ms)
+            render-app!
             , &unit
           :examples $ []
-          :schema $ quote $ Fn schema/Op (-> Unit) (:features :js-ffi :state)
+          :schema $ quote $ Fn schema/Op (-> Unit) (:features :io :js-ffi :state)
         'reload! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn reload! ()
             if (js-nullish? build-errors)
-              do (remove-watch! *reel :changes) (clear-cache!)
-                add-watch! *reel :changes $ fn (reel prev) (render-app!)
+              do (clear-cache!)
                 reset! *reel $ reloaded-reel
+                render-app!
                 let
                     show-hud! $ js-cast hud! $ Fn String String (-> Unit)
                   show-hud! |ok~ |Ok
@@ -3202,6 +3202,12 @@
             respo-alerts.core :refer $ as-state-map
     'respo-alerts.util $ %{} 'FileEntry
       :defs $ {}
+        'ReadFieldProbe $ %{} 'CodeEntry
+          :doc "|Internal fixture struct for read-field struct test."
+          :code $ quote $ defstruct ReadFieldProbe (:value Number)
+          :examples $ []
+          :schema $ quote StructDef
+          :tags $ #{} :internal
         'data-kind $ %{} 'CodeEntry
           :doc "|Map a calcit.core/Data view to its category tag."
           :code $ quote $ defn data-kind (value)
@@ -3379,8 +3385,7 @@
                     , :show?
             %{} 'TestEntry (:name |reads-struct-fields)
               :code $ quote $ let
-                  Probe $ defstruct Probe $ :value Number
-                  probe $ %{} Probe $ :value 1
+                  probe $ ReadFieldProbe :value 1
                 assert= (Some 1) (read-field probe :value)
                 assert= None $ read-field probe :missing
         'read-field-list $ %{} 'CodeEntry
