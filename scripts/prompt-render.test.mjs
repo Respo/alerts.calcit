@@ -81,7 +81,7 @@ test('canonical attached tests replay on native and generated JavaScript', async
       const definition = JSON.parse(invoke(snapshot, 'query', 'def', owner, '--format', 'json')).data;
       const attached = definition.tests.find((item) => item.name === name);
       assert.ok(attached, `missing canonical AST for ${item.id}`);
-      const target = `${owner.slice(0, owner.indexOf('/'))}/replay-attached-${index}`;
+      const target = `${owner.slice(0, owner.indexOf('/'))}/&calcit:test:replay-${index}`;
       const schemaMap = definition.schema?.[0] === '{}' ? definition.schema
         : definition.schema?.find?.((node) => Array.isArray(node) && node[0] === '{}');
       const ownerFeatures = schemaMap?.find((node) => node[0] === ':features')?.[1]?.slice(1) ?? [];
