@@ -3224,8 +3224,8 @@
                   , |event 1
               assert= restored $ updater respo-alerts.schema/store (respo-alerts.schema/Op :hydrate-storage restored) |restore 0
               assert= (Some 0) (get updated |legacy-field)
-              assert= (Result :ok false)
-                get-in updated $ assert-type ([] :states :panel |prompt 7 :data :open?) (List respo.schema/CoordKey)
+              assert= (Some false)
+                respo.cursor/get-state-at updated $ assert-type ([] :states :panel |prompt 7 :data :open?) (List respo.schema/CoordKey)
             :tags $ #{} :unit
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns respo-alerts.updater
