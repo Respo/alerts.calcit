@@ -377,7 +377,7 @@
                 fn (op)
                   hint-fn $ Fn *dispatch-op $ -> Unit
                   assert=
-                    :: :states cursor $ {} (:show? true) (:text |)
+                    respo-alerts.schema/Op :states cursor $ {} (:show? true) (:text |)
                     , op
                   , &unit
                 fn () &unit
@@ -389,14 +389,14 @@
                 fn (op)
                   hint-fn $ Fn *dispatch-op $ -> Unit
                   assert=
-                    :: :states cursor $ {} (:show? true) (:text |override)
+                    respo-alerts.schema/Op :states cursor $ {} (:show? true) (:text |override)
                     , op
                   , &unit
                 , |override $ fn () &unit
               .close plugin $ fn (op)
                 hint-fn $ Fn *dispatch-op $ -> Unit
                 assert=
-                  :: :states cursor $ {} $ :show? false
+                  respo-alerts.schema/Op :states cursor $ {} $ :show? false
                   , op
                 , &unit
               assert= None $ take-prompt-task! cursor
@@ -1860,7 +1860,7 @@
           :tests $ []
             %{} 'TestEntry (:name |mixed-items-preserved)
               :code $ quote $ let
-                  items $ [] (:: :item |a |A)
+                  items $ [] (respo-alerts.schema/MenuItem :item |a |A)
                     {} (:value :b) (:display |B)
                 assert= items $ menu-items items
                 assert= ([])
