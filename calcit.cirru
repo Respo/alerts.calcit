@@ -77,7 +77,7 @@
                   {} $ :style $ {} (:padding "|8px 0px")
                   button $ {} (:inner-text "|show modal") (:class-name css/button)
                     :on-click $ fn (e d!)
-                      hint-fn $ Fn respo.schema/RespoEvent
+                      fn-type $ Fn respo.schema/RespoEvent
                         Fn *dispatch-op $ -> Unit
                         -> Unit
                       .show demo-modal d!
@@ -122,7 +122,7 @@
                 confirm-prompt-plugin $ use-prompt (>> states :confirm-prompt)
                   {} (:text "|Input confirm text") (:placeholder "|Confirm text")
                     :validator $ fn (text)
-                      hint-fn $ Fn String $ -> String
+                      fn-type $ Fn String $ -> String
                       if (blank? text) "|Please enter text" |
                 prompt-plugin $ use-prompt (>> states :prompt)
                   {} $ :title |demo
@@ -155,7 +155,7 @@
                   space-x 8
                   button $ {} (:inner-text "|show confirm") (:class-name css/button)
                     :on-click $ fn (e d!)
-                      hint-fn $ Fn respo.schema/RespoEvent
+                      fn-type $ Fn respo.schema/RespoEvent
                         Fn *dispatch-op $ -> Unit
                         -> Unit
                       .show confirm-plugin d! $ fn () $ println "|after confirmed"
@@ -163,11 +163,11 @@
                   space-x 8
                   button $ {} (:inner-text "|show confirm with text") (:class-name css/button)
                     :on-click $ fn (e d!)
-                      hint-fn $ Fn respo.schema/RespoEvent
+                      fn-type $ Fn respo.schema/RespoEvent
                         Fn *dispatch-op $ -> Unit
                         -> Unit
                       .show confirm-prompt-plugin d! $ fn (text)
-                        hint-fn $ Fn String $ -> Unit
+                        fn-type $ Fn String $ -> Unit
                         .show-with-text confirm-plugin d! (str "|Confirmed: " text)
                           fn () $ println |after-confirmed
                       , &unit
@@ -175,20 +175,20 @@
                   button $ {} (:inner-text "|show prompt") (:class-name css/button)
                     :on-click $ dispatch-fn (e d!)
                       .show prompt-plugin d! $ fn (text)
-                        hint-fn $ Fn String $ -> Unit
+                        fn-type $ Fn String $ -> Unit
                         println "|read from prompt" $ to-lispy-string text
                   space-x 8
                   button $ {} (:inner-text "|show multilines prompt") (:class-name css/button)
                     :on-click $ dispatch-fn (e d!)
                       .show prompt-multilines-plugin d! $ fn (text)
-                        hint-fn $ Fn String $ -> Unit
+                        fn-type $ Fn String $ -> Unit
                         println "|read from prompt" $ to-lispy-string text
                   space-x 8
                   comp-trigger (.show? prompt-validation-plugin)
                     button $ {} (:inner-text "|show validated prompt") (:class-name css/button)
                       :on-click $ dispatch-fn (e d!)
                         .show prompt-validation-plugin d! $ fn (text)
-                          hint-fn $ Fn String $ -> Unit
+                          fn-type $ Fn String $ -> Unit
                           println "|read from prompt" $ to-lispy-string text
                     {}
                 .render alert-plugin
@@ -254,12 +254,12 @@
         '%alert-actions $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defimpl AlertPluginState AlertActions
             .render $ fn (self)
-              hint-fn $ Fn AlertPluginState $ -> respo.schema/Component
+              fn-type $ Fn AlertPluginState $ -> respo.schema/Component
               match self $
                 :plugin node cursor state
                 , node
             .show $ fn (self d! text)
-              hint-fn $ Fn AlertPluginState
+              fn-type $ Fn AlertPluginState
                 Fn *dispatch-op $ -> Unit
                 Option String
                 -> Unit
@@ -275,7 +275,7 @@
                       d! $ respo-alerts.schema/Op :states cursor $ &map:assoc (as-state-map state) :show? true
                       , &unit
             .close $ fn (self d!)
-              hint-fn $ Fn AlertPluginState
+              fn-type $ Fn AlertPluginState
                 Fn *dispatch-op $ -> Unit
                 -> Unit
               match self $
@@ -284,7 +284,7 @@
                   d! $ respo-alerts.schema/Op :states cursor $ &map:assoc (as-state-map state) :show? false
                   , &unit
             .show? $ fn (self)
-              hint-fn $ Fn AlertPluginState $ -> Bool
+              fn-type $ Fn AlertPluginState $ -> Bool
               match self $
                 :plugin node cursor state
                 modal-visible? state
@@ -298,7 +298,7 @@
                   , cursor $ {}
                 calls $ ref $ assert-type ([]) (List *dispatch-op)
                 dispatch! $ fn (op)
-                  hint-fn $ Fn *dispatch-op $ -> Unit
+                  fn-type $ Fn *dispatch-op $ -> Unit
                   reset! calls $ .append @calls op
                   , &unit
               .show plugin dispatch! $ Some |hello
@@ -321,12 +321,12 @@
         '%confirm-actions $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defimpl ConfirmPluginState ConfirmActions
             .render $ fn (self)
-              hint-fn $ Fn ConfirmPluginState $ -> respo.schema/Component
+              fn-type $ Fn ConfirmPluginState $ -> respo.schema/Component
               match self $
                 :plugin node cursor state
                 , node
             .show $ fn (self d! next-task)
-              hint-fn $ Fn ConfirmPluginState
+              fn-type $ Fn ConfirmPluginState
                 Fn *dispatch-op (-> Unit) (:features :io :state)
                 Fn $ -> Unit
                 -> Unit
@@ -335,11 +335,11 @@
                 :plugin node cursor state
                 do
                   store-prompt-task! cursor $ as-prompt-task $ fn (ignored)
-                    hint-fn $ Fn String $ -> Unit
+                    fn-type $ Fn String $ -> Unit
                     next-task
                   d! $ respo-alerts.schema/Op :states cursor $ -> (as-state-map state) (&map:assoc :show? true) (&map:assoc :text |)
             .show-with-text $ fn (self d! text next-task)
-              hint-fn $ Fn ConfirmPluginState
+              fn-type $ Fn ConfirmPluginState
                 Fn *dispatch-op (-> Unit) (:features :io :state)
                 , String
                   Fn $ -> Unit
@@ -349,11 +349,11 @@
                 :plugin node cursor state
                 do
                   store-prompt-task! cursor $ as-prompt-task $ fn (ignored)
-                    hint-fn $ Fn String $ -> Unit
+                    fn-type $ Fn String $ -> Unit
                     next-task
                   d! $ respo-alerts.schema/Op :states cursor $ -> (as-state-map state) (&map:assoc :show? true) (&map:assoc :text text)
             .close $ fn (self d!)
-              hint-fn $ Fn ConfirmPluginState
+              fn-type $ Fn ConfirmPluginState
                 Fn *dispatch-op (-> Unit) (:features :io :state)
                 -> Unit
                 :features :io :state
@@ -362,7 +362,7 @@
                 do (clear-prompt-task! cursor)
                   d! $ respo-alerts.schema/Op :states cursor $ &map:assoc (as-state-map state) :show? false
             .show? $ fn (self)
-              hint-fn $ Fn ConfirmPluginState $ -> Bool
+              fn-type $ Fn ConfirmPluginState $ -> Bool
               match self $
                 :plugin node cursor state
                 modal-visible? state
@@ -375,7 +375,7 @@
                 plugin $ confirm-actions-plugin :plugin node cursor $ {}
               .show plugin
                 fn (op)
-                  hint-fn $ Fn *dispatch-op $ -> Unit
+                  fn-type $ Fn *dispatch-op $ -> Unit
                   assert=
                     respo-alerts.schema/Op :states cursor $ {} (:show? true) (:text |)
                     , op
@@ -387,14 +387,14 @@
               assert= None $ take-prompt-task! cursor
               .show-with-text plugin
                 fn (op)
-                  hint-fn $ Fn *dispatch-op $ -> Unit
+                  fn-type $ Fn *dispatch-op $ -> Unit
                   assert=
                     respo-alerts.schema/Op :states cursor $ {} (:show? true) (:text |override)
                     , op
                   , &unit
                 , |override $ fn () &unit
               .close plugin $ fn (op)
-                hint-fn $ Fn *dispatch-op $ -> Unit
+                fn-type $ Fn *dispatch-op $ -> Unit
                 assert=
                   respo-alerts.schema/Op :states cursor $ {} $ :show? false
                   , op
@@ -404,12 +404,12 @@
         '%drawer-actions $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defimpl DrawerPluginState DrawerActions
             .render $ fn (self)
-              hint-fn $ Fn DrawerPluginState $ -> respo.schema/Component
+              fn-type $ Fn DrawerPluginState $ -> respo.schema/Component
               match self $
                 :plugin node cursor state
                 , node
             .show $ fn (self d!)
-              hint-fn $ Fn DrawerPluginState
+              fn-type $ Fn DrawerPluginState
                 Fn *dispatch-op (-> Unit) (:features :io :state)
                 -> Unit
                 :features :io :state
@@ -419,7 +419,7 @@
                   d! $ respo-alerts.schema/Op :states cursor $ &map:assoc (as-state-map state) :show? true
                   , &unit
             .close $ fn (self d!)
-              hint-fn $ Fn DrawerPluginState
+              fn-type $ Fn DrawerPluginState
                 Fn *dispatch-op (-> Unit) (:features :io :state)
                 -> Unit
                 :features :io :state
@@ -429,7 +429,7 @@
                   d! $ respo-alerts.schema/Op :states cursor $ &map:assoc (as-state-map state) :show? false
                   , &unit
             .show? $ fn (self)
-              hint-fn $ Fn DrawerPluginState $ -> Bool
+              fn-type $ Fn DrawerPluginState $ -> Bool
               match self $
                 :plugin node cursor state
                 modal-visible? state
@@ -438,14 +438,14 @@
         '%modal-actions $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defimpl ModalPluginState ModalActions
             .render $ fn (self)
-              hint-fn $ Fn ModalPluginState $ -> respo.schema/Component
+              fn-type $ Fn ModalPluginState $ -> respo.schema/Component
               match self $
                 :plugin node cursor state
                 , node
             .show show-modal!
             .close close-modal!
             .show? $ fn (self)
-              hint-fn $ Fn ModalPluginState $ -> Bool
+              fn-type $ Fn ModalPluginState $ -> Bool
               match self $
                 :plugin node cursor state
                 modal-visible? state
@@ -459,11 +459,11 @@
                   , cursor $ {}
                 calls $ ref $ assert-type ([]) (List *dispatch-op)
                 dispatch! $ fn (op)
-                  hint-fn $ Fn *dispatch-op $ -> Number
+                  fn-type $ Fn *dispatch-op $ -> Number
                   reset! calls $ .append @calls op
                   , 42
                 unit-dispatch! $ fn (op)
-                  hint-fn $ Fn *dispatch-op $ -> Unit
+                  fn-type $ Fn *dispatch-op $ -> Unit
                   , &unit
               assert= 42 $ .show plugin dispatch!
               assert= 42 $ .close plugin dispatch!
@@ -486,12 +486,12 @@
         '%modal-menu-actions $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defimpl ModalMenuPluginState ModalMenuActions
             .render $ fn (self)
-              hint-fn $ Fn ModalMenuPluginState $ -> respo.schema/Component
+              fn-type $ Fn ModalMenuPluginState $ -> respo.schema/Component
               match self $
                 :plugin node cursor state
                 , node
             .show $ fn (self d!)
-              hint-fn $ Fn ModalMenuPluginState
+              fn-type $ Fn ModalMenuPluginState
                 Fn *dispatch-op (-> Unit) (:features :io :state)
                 -> Unit
                 :features :io :state
@@ -501,7 +501,7 @@
                   d! $ respo-alerts.schema/Op :states cursor $ &map:assoc (as-state-map state) :show? true
                   , &unit
             .close $ fn (self d!)
-              hint-fn $ Fn ModalMenuPluginState
+              fn-type $ Fn ModalMenuPluginState
                 Fn *dispatch-op (-> Unit) (:features :io :state)
                 -> Unit
                 :features :io :state
@@ -511,7 +511,7 @@
                   d! $ respo-alerts.schema/Op :states cursor $ &map:assoc (as-state-map state) :show? false
                   , &unit
             .show? $ fn (self)
-              hint-fn $ Fn ModalMenuPluginState $ -> Bool
+              fn-type $ Fn ModalMenuPluginState $ -> Bool
               match self $
                 :plugin node cursor state
                 modal-visible? state
@@ -520,12 +520,12 @@
         '%prompt-actions $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defimpl PromptPluginNodeCursorState PromptActions
             .render $ fn (self)
-              hint-fn $ Fn PromptPluginNodeCursorState $ -> respo.schema/Component
+              fn-type $ Fn PromptPluginNodeCursorState $ -> respo.schema/Component
               match self $
                 :plugin node cursor state
                 , node
             .show $ fn (self d! next-task)
-              hint-fn $ Fn PromptPluginNodeCursorState
+              fn-type $ Fn PromptPluginNodeCursorState
                 Fn *dispatch-op (-> Unit) (:features :io :state)
                 Fn String (-> R) (:features :io :state)
                 -> Unit
@@ -538,7 +538,7 @@
                   d! $ respo-alerts.schema/Op :states cursor $ &map:assoc (as-state-map state) :show? true
                   , &unit
             .close $ fn (self d!)
-              hint-fn $ Fn PromptPluginNodeCursorState
+              fn-type $ Fn PromptPluginNodeCursorState
                 Fn *dispatch-op (-> Unit) (:features :io :state)
                 -> Unit
                 :features :io :state
@@ -548,7 +548,7 @@
                   d! $ respo-alerts.schema/Op :states cursor $ &map:assoc (as-state-map state) :show? false
                   , &unit
             .show? $ fn (self)
-              hint-fn $ Fn PromptPluginNodeCursorState $ -> Bool
+              fn-type $ Fn PromptPluginNodeCursorState $ -> Bool
               match self $
                 :plugin node cursor state
                 modal-visible? state
@@ -578,7 +578,7 @@
                   drawer $ DrawerPluginState :plugin node cursor $ {}
                   calls $ ref $ assert-type ([]) (List *dispatch-op)
                   dispatch! $ fn (op)
-                    hint-fn $ Fn *dispatch-op (-> Unit) (:features :state)
+                    fn-type $ Fn *dispatch-op (-> Unit) (:features :state)
                     reset! calls $ .append @calls op
                     , &unit
                 .show prompt dispatch! $ fn (text) &unit
@@ -592,12 +592,12 @@
         '%typed-alert-actions $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defimpl TypedAlertPluginState AlertActions
             .render $ fn (self)
-              hint-fn $ Fn TypedAlertPluginState $ -> respo.schema/Component
+              fn-type $ Fn TypedAlertPluginState $ -> respo.schema/Component
               match self $
                 :plugin node cursor state state-op
                 , node
             .show $ fn (self d! text)
-              hint-fn $ Fn TypedAlertPluginState
+              fn-type $ Fn TypedAlertPluginState
                 Fn *dispatch-op $ -> Unit
                 Option String
                 -> Unit
@@ -613,7 +613,7 @@
                       d! $ state-op cursor $ &map:assoc (as-state-map state) :show? true
                       , &unit
             .close $ fn (self d!)
-              hint-fn $ Fn TypedAlertPluginState
+              fn-type $ Fn TypedAlertPluginState
                 Fn *dispatch-op $ -> Unit
                 -> Unit
               match self $
@@ -622,7 +622,7 @@
                   d! $ state-op cursor $ &map:assoc (as-state-map state) :show? false
                   , &unit
             .show? $ fn (self)
-              hint-fn $ Fn TypedAlertPluginState $ -> Bool
+              fn-type $ Fn TypedAlertPluginState $ -> Bool
               match self $
                 :plugin node cursor state state-op
                 modal-visible? state
@@ -635,14 +635,14 @@
                   {} (:show? false) (:legacy |keep)
                   Map respo.schema/CoordKey schema/StateValue
                 convert $ fn (path payload)
-                  hint-fn $ Fn (List respo.schema/CoordKey) (Map respo.schema/CoordKey schema/StateValue) (-> *dispatch-op)
+                  fn-type $ Fn (List respo.schema/CoordKey) (Map respo.schema/CoordKey schema/StateValue) (-> *dispatch-op)
                   respo-alerts.schema/Op :states path payload
                 plugin $ TypedAlertPluginState :plugin
                   respo.schema/Component :name :alert-contract :effects ([]) :listeners ([]) :tree None
                   , cursor state convert
                 calls $ ref $ assert-type ([]) (List *dispatch-op)
                 dispatch! $ fn (op)
-                  hint-fn $ Fn *dispatch-op $ -> Unit
+                  fn-type $ Fn *dispatch-op $ -> Unit
                   reset! calls $ .append @calls op
                   , &unit
               .show plugin dispatch! $ Some |hello
@@ -668,12 +668,12 @@
         '%typed-confirm-actions $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defimpl TypedConfirmPluginState ConfirmActions
             .render $ fn (self)
-              hint-fn $ Fn TypedConfirmPluginState $ -> respo.schema/Component
+              fn-type $ Fn TypedConfirmPluginState $ -> respo.schema/Component
               match self $
                 :plugin node cursor state state-op
                 , node
             .show $ fn (self d! next-task)
-              hint-fn $ Fn TypedConfirmPluginState
+              fn-type $ Fn TypedConfirmPluginState
                 Fn *dispatch-op (-> Unit) (:features :io :state)
                 Fn $ -> Unit
                 -> Unit
@@ -682,11 +682,11 @@
                 :plugin node cursor state state-op
                 do
                   store-prompt-task! cursor $ as-prompt-task $ fn (ignored)
-                    hint-fn $ Fn String $ -> Unit
+                    fn-type $ Fn String $ -> Unit
                     next-task
                   d! $ state-op cursor $ -> (as-state-map state) (&map:assoc :show? true) (&map:assoc :text |)
             .show-with-text $ fn (self d! text next-task)
-              hint-fn $ Fn TypedConfirmPluginState
+              fn-type $ Fn TypedConfirmPluginState
                 Fn *dispatch-op (-> Unit) (:features :io :state)
                 , String
                   Fn $ -> Unit
@@ -696,11 +696,11 @@
                 :plugin node cursor state state-op
                 do
                   store-prompt-task! cursor $ as-prompt-task $ fn (ignored)
-                    hint-fn $ Fn String $ -> Unit
+                    fn-type $ Fn String $ -> Unit
                     next-task
                   d! $ state-op cursor $ -> (as-state-map state) (&map:assoc :show? true) (&map:assoc :text text)
             .close $ fn (self d!)
-              hint-fn $ Fn TypedConfirmPluginState
+              fn-type $ Fn TypedConfirmPluginState
                 Fn *dispatch-op (-> Unit) (:features :io :state)
                 -> Unit
                 :features :io :state
@@ -709,7 +709,7 @@
                 do (clear-prompt-task! cursor)
                   d! $ state-op cursor $ &map:assoc (as-state-map state) :show? false
             .show? $ fn (self)
-              hint-fn $ Fn TypedConfirmPluginState $ -> Bool
+              fn-type $ Fn TypedConfirmPluginState $ -> Bool
               match self $
                 :plugin node cursor state state-op
                 modal-visible? state
@@ -718,12 +718,12 @@
         '%typed-drawer-actions $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defimpl TypedDrawerState DrawerActions
             .render $ fn (self)
-              hint-fn $ Fn TypedDrawerState $ -> respo.schema/Component
+              fn-type $ Fn TypedDrawerState $ -> respo.schema/Component
               match self $
                 :plugin node cursor state state-op
                 , node
             .show $ fn (self d!)
-              hint-fn $ Fn TypedDrawerState
+              fn-type $ Fn TypedDrawerState
                 Fn *dispatch-op (-> Unit) (:features :io :state)
                 -> Unit
                 :features :io :state
@@ -733,7 +733,7 @@
                   d! $ state-op cursor $ modal-updated-state state true
                   , &unit
             .close $ fn (self d!)
-              hint-fn $ Fn TypedDrawerState
+              fn-type $ Fn TypedDrawerState
                 Fn *dispatch-op (-> Unit) (:features :io :state)
                 -> Unit
                 :features :io :state
@@ -743,7 +743,7 @@
                   d! $ state-op cursor $ modal-updated-state state false
                   , &unit
             .show? $ fn (self)
-              hint-fn $ Fn TypedDrawerState $ -> Bool
+              fn-type $ Fn TypedDrawerState $ -> Bool
               match self $
                 :plugin node cursor state state-op
                 modal-visible? state
@@ -752,12 +752,12 @@
         '%typed-modal-actions $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defimpl TypedModalPluginState ModalActions
             .render $ fn (self)
-              hint-fn $ Fn TypedModalPluginState $ -> respo.schema/Component
+              fn-type $ Fn TypedModalPluginState $ -> respo.schema/Component
               match self $
                 :plugin node cursor state state-op
                 , node
             .show $ fn (self d!)
-              hint-fn $ Fn TypedModalPluginState
+              fn-type $ Fn TypedModalPluginState
                 Fn *dispatch-op $ -> R
                 -> R
                 :generics R
@@ -765,7 +765,7 @@
                 :plugin node cursor state state-op
                 d! $ state-op cursor $ modal-updated-state state true
             .close $ fn (self d!)
-              hint-fn $ Fn TypedModalPluginState
+              fn-type $ Fn TypedModalPluginState
                 Fn *dispatch-op $ -> R
                 -> R
                 :generics R
@@ -773,7 +773,7 @@
                 :plugin node cursor state state-op
                 d! $ state-op cursor $ modal-updated-state state false
             .show? $ fn (self)
-              hint-fn $ Fn TypedModalPluginState $ -> Bool
+              fn-type $ Fn TypedModalPluginState $ -> Bool
               match self $
                 :plugin node cursor state state-op
                 modal-visible? state
@@ -786,14 +786,14 @@
                   {} (:show? false) (:legacy |keep)
                   Map respo.schema/CoordKey schema/StateValue
                 convert $ fn (path payload)
-                  hint-fn $ Fn (List respo.schema/CoordKey) (Map respo.schema/CoordKey schema/StateValue) (-> *dispatch-op)
+                  fn-type $ Fn (List respo.schema/CoordKey) (Map respo.schema/CoordKey schema/StateValue) (-> *dispatch-op)
                   respo-alerts.schema/Op :states path payload
                 plugin $ TypedModalPluginState :plugin
                   respo.schema/Component :name :modal-contract :effects ([]) :listeners ([]) :tree None
                   , cursor state convert
                 calls $ ref $ assert-type ([]) (List *dispatch-op)
                 dispatch! $ fn (op)
-                  hint-fn $ Fn *dispatch-op $ -> Number
+                  fn-type $ Fn *dispatch-op $ -> Number
                   reset! calls $ .append @calls op
                   , 42
               assert= 42 $ .show plugin dispatch!
@@ -817,12 +817,12 @@
         '%typed-modal-menu-actions $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defimpl TypedModalMenuState ModalMenuActions
             .render $ fn (self)
-              hint-fn $ Fn TypedModalMenuState $ -> respo.schema/Component
+              fn-type $ Fn TypedModalMenuState $ -> respo.schema/Component
               match self $
                 :plugin node cursor state state-op
                 , node
             .show $ fn (self d!)
-              hint-fn $ Fn TypedModalMenuState
+              fn-type $ Fn TypedModalMenuState
                 Fn *dispatch-op (-> Unit) (:features :io :state)
                 -> Unit
                 :features :io :state
@@ -832,7 +832,7 @@
                   d! $ state-op cursor $ modal-updated-state state true
                   , &unit
             .close $ fn (self d!)
-              hint-fn $ Fn TypedModalMenuState
+              fn-type $ Fn TypedModalMenuState
                 Fn *dispatch-op (-> Unit) (:features :io :state)
                 -> Unit
                 :features :io :state
@@ -842,7 +842,7 @@
                   d! $ state-op cursor $ modal-updated-state state false
                   , &unit
             .show? $ fn (self)
-              hint-fn $ Fn TypedModalMenuState $ -> Bool
+              fn-type $ Fn TypedModalMenuState $ -> Bool
               match self $
                 :plugin node cursor state state-op
                 modal-visible? state
@@ -851,12 +851,12 @@
         '%typed-prompt-actions $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defimpl TypedPromptPluginState PromptActions
             .render $ fn (self)
-              hint-fn $ Fn TypedPromptPluginState $ -> respo.schema/Component
+              fn-type $ Fn TypedPromptPluginState $ -> respo.schema/Component
               match self $
                 :plugin node cursor state state-op
                 , node
             .show $ fn (self d! next-task)
-              hint-fn $ Fn TypedPromptPluginState
+              fn-type $ Fn TypedPromptPluginState
                 Fn *dispatch-op (-> Unit) (:features :io :state)
                 Fn String (-> R) (:features :io :state)
                 -> Unit
@@ -869,7 +869,7 @@
                   d! $ state-op cursor $ modal-updated-state state true
                   , &unit
             .close $ fn (self d!)
-              hint-fn $ Fn TypedPromptPluginState
+              fn-type $ Fn TypedPromptPluginState
                 Fn *dispatch-op (-> Unit) (:features :io :state)
                 -> Unit
                 :features :io :state
@@ -879,7 +879,7 @@
                   d! $ state-op cursor $ modal-updated-state state false
                   , &unit
             .show? $ fn (self)
-              hint-fn $ Fn TypedPromptPluginState $ -> Bool
+              fn-type $ Fn TypedPromptPluginState $ -> Bool
               match self $
                 :plugin node cursor state state-op
                 modal-visible? state
@@ -1096,7 +1096,7 @@
                       &map:fold-kv checked
                         assert-type ({}) (Map Tag schema/OptionDataValue)
                         fn (acc k v)
-                          hint-fn $ Fn (Map Tag schema/OptionDataValue) Tag Dynamic
+                          fn-type $ Fn (Map Tag schema/OptionDataValue) Tag Dynamic
                             -> $ Map Tag schema/OptionDataValue
                             :open :decode
                           match (try-decode-map-as v schema/OptionDataValue)
@@ -1118,13 +1118,13 @@
                   as-options-map $ {} $ |text |hello
                   , false
                 fn (message)
-                  hint-fn $ Fn String $ -> Bool
+                  fn-type $ Fn String $ -> Bool
                   starts-with? message "|respo-alerts expected option keys as tags"
             :tags $ #{} :unit
         'as-prompt-task $ %{} 'CodeEntry (:doc "|把调用方提供的开放回调适配为接收文本的提示任务。")
           :code $ quote $ defn as-prompt-task (f)
             fn (text)
-              hint-fn $ Fn String (-> Unit) (:features :io :state)
+              fn-type $ Fn String (-> Unit) (:features :io :state)
               f text
               , &unit
           :examples $ []
@@ -1144,7 +1144,7 @@
                     decode-map-as
                       &map:fold-kv m (&map:empty m)
                         fn (acc k v)
-                          hint-fn $ Fn (Map respo.schema/CoordKey EdnValue) respo.schema/CoordKey EdnValue $ -> (Map respo.schema/CoordKey EdnValue)
+                          fn-type $ Fn (Map respo.schema/CoordKey EdnValue) respo.schema/CoordKey EdnValue $ -> (Map respo.schema/CoordKey EdnValue)
                           match v
                             (:nil) acc
                             _ $ &map:assoc acc k v
@@ -1184,7 +1184,7 @@
           :schema $ quote $ Fn (List respo.schema/CoordKey) (-> Unit) (:features :state)
         'close-modal! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn close-modal! (self d!)
-            hint-fn $ Fn ModalPluginState
+            fn-type $ Fn ModalPluginState
               Fn *dispatch-op $ -> R
               -> R
               :generics R
@@ -1212,7 +1212,7 @@
                       :class-name $ join-classes ([] css/fullscreen css/center style-modal-backdrop) (read-field-list options :backdrop-class)
                       :style $ read-style options :backdrop-style
                       :on-click $ fn (e d!)
-                        hint-fn $ Fn respo.schema/RespoEvent
+                        fn-type $ Fn respo.schema/RespoEvent
                           Fn *dispatch-op $ -> Unit
                           -> Unit
                           :features :js-ffi
@@ -1240,7 +1240,7 @@
                             :class-name $ join-classes ([] css/button schema/confirm-button-name) (read-field-list options :confirm-class)
                             :style $ read-style options :confirm-style
                             :on-click $ fn (e d!)
-                              hint-fn $ Fn respo.schema/RespoEvent
+                              fn-type $ Fn respo.schema/RespoEvent
                                 Fn *dispatch-op $ -> Unit
                                 -> Unit
                                 :features :js-ffi
@@ -1331,7 +1331,7 @@
                       :class-name $ join-classes ([] css/fullscreen style-drawer-backdrop) (read-field-list options :backdrop-class)
                       :style $ read-style options :backdrop-style
                       :on-click $ fn (e d!)
-                        hint-fn $ Fn respo.schema/RespoEvent
+                        fn-type $ Fn respo.schema/RespoEvent
                           Fn *dispatch-op $ -> Unit
                           -> Unit
                           :features :js-ffi
@@ -1385,7 +1385,7 @@
               div $ {}
                 :style $ {} $ :position :absolute
                 :on-keydown $ fn (e d!)
-                  hint-fn $ Fn respo.schema/RespoEvent
+                  fn-type $ Fn respo.schema/RespoEvent
                     Fn *dispatch-op $ -> Unit
                     -> Unit
                   on-close! d!
@@ -1411,7 +1411,7 @@
                       :class-name $ join-classes ([] css/fullscreen css/center style-modal-backdrop) (read-field-list options :backdrop-class)
                       :style $ read-style options :backdrop-style
                       :on-click $ fn (e d!)
-                        hint-fn $ Fn respo.schema/RespoEvent
+                        fn-type $ Fn respo.schema/RespoEvent
                           Fn *dispatch-op $ -> Unit
                           -> Unit
                           :features :js-ffi
@@ -1471,7 +1471,7 @@
                     :class-name $ join-classes ([] css/fullscreen css/center style-modal-backdrop) (read-field-list options :backdrop-class)
                     :style $ read-style options :backdrop-style
                     :on-click $ fn (e d!)
-                      hint-fn $ Fn respo.schema/RespoEvent
+                      fn-type $ Fn respo.schema/RespoEvent
                         Fn *dispatch-op $ -> Unit
                         -> Unit
                         :features :js-ffi
@@ -1500,7 +1500,7 @@
                             <> $ read-text-value title
                             span $ {} (:inner-text |Clear) (:class-name style-clear)
                               :on-click $ fn (e d!)
-                                hint-fn $ Fn respo.schema/RespoEvent
+                                fn-type $ Fn respo.schema/RespoEvent
                                   Fn *dispatch-op $ -> Unit
                                   -> Unit
                                 on-select!
@@ -1512,13 +1512,13 @@
                       [] $ [] 1 $ list-> ({})
                         map (read-menu-items options)
                           fn (item)
-                            hint-fn $ Fn schema/MenuItem $ -> (Tuple respo.schema/CoordKey respo.schema/Element)
+                            fn-type $ Fn schema/MenuItem $ -> (Tuple respo.schema/CoordKey respo.schema/Element)
                             match item $
                               :item v l
                               [] v $ div
                                 {} (:class-name style-menu-item)
                                   :on-click $ fn (e d!)
-                                    hint-fn $ Fn respo.schema/RespoEvent
+                                    fn-type $ Fn respo.schema/RespoEvent
                                       Fn *dispatch-op $ -> Unit
                                       -> Unit
                                     on-select!
@@ -1651,7 +1651,7 @@
             match action
               :mount $ let
                   listener $ fn (event)
-                    hint-fn $ Fn browser/EventHost $ -> Unit
+                    fn-type $ Fn browser/EventHost $ -> Unit
                     if
                       =
                         browser/keyboard-event-key $ browser/keyboard-event-host event
@@ -1775,7 +1775,7 @@
                       decode-map-as
                         &map:fold-kv raw (&map:empty raw)
                           fn (acc k v)
-                            hint-fn $ Fn (Map Tag EdnValue) Tag EdnValue $ -> (Map Tag EdnValue)
+                            fn-type $ Fn (Map Tag EdnValue) Tag EdnValue $ -> (Map Tag EdnValue)
                             match v
                               (:nil) acc
                               _ $ &map:assoc acc k v
@@ -1798,7 +1798,7 @@
             :code $ quote $ do
               assert= false $ legacy-truthy? $
                 fn ()
-                  hint-fn $ Fn
+                  fn-type $ Fn
                     -> $ JsNullish Number
                     :features :js-ffi
                   , nil
@@ -1815,7 +1815,7 @@
               try-decode-map-as value $ List Dynamic
               (:ok items)
                 map items $ fn (info)
-                  hint-fn $ Fn Dynamic (-> schema/MenuItemInput) (:open :decode)
+                  fn-type $ Fn Dynamic (-> schema/MenuItemInput) (:open :decode)
                   if (enum? info)
                     match info
                       (:item v l)
@@ -1869,15 +1869,15 @@
             %{} 'TestEntry (:name |missing-and-invalid-containers-rejected)
               :code $ quote $ let
                   check-invalid! $ fn (value)
-                    hint-fn $ Fn T (-> Unit) (:generics T) (:open :decode)
+                    fn-type $ Fn T (-> Unit) (:generics T) (:open :decode)
                     assert= true $ try
                       do (menu-items value) false
                       fn (message)
-                        hint-fn $ Fn String $ -> Bool
+                        fn-type $ Fn String $ -> Bool
                         = message "|Menu items must be List"
                 check-invalid! $
                   fn ()
-                    hint-fn $ Fn
+                    fn-type $ Fn
                       -> $ JsNullish Number
                       :features :js-ffi
                     , nil
@@ -1940,7 +1940,7 @@
               :tags $ #{} :regression :unit
         'prompt-key-action $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn prompt-key-action (event multiline?)
-            hint-fn $ Fn PromptEvent Bool $ -> PromptKeyAction
+            fn-type $ Fn PromptEvent Bool $ -> PromptKeyAction
             if
               = 27 $ :keycode event
               PromptKeyAction :close
@@ -1986,7 +1986,7 @@
                 initial $ read-text options :initial |
                 text $ read-text state :text initial
                 check-submit! $ fn (d!)
-                  hint-fn $ Fn
+                  fn-type $ Fn
                     Fn *dispatch-op (-> Unit) (:features :io :state)
                     -> Unit
                   let
@@ -2013,7 +2013,7 @@
                             Map Tag respo-ui.schema/InlineStyleValue
                           read-style options :backdrop-style
                         :on-click $ fn (e d!)
-                          hint-fn $ Fn respo.schema/RespoEvent
+                          fn-type $ Fn respo.schema/RespoEvent
                             Fn *dispatch-op (-> Unit) (:features :io :state)
                             -> Unit
                           on-close! d!
@@ -2029,7 +2029,7 @@
                         let
                             props $ DomProps :value (Some text) :on-input
                               Some $ fn (e d!)
-                                hint-fn $ Fn respo.schema/RespoEvent
+                                fn-type $ Fn respo.schema/RespoEvent
                                   Fn *dispatch-op (-> Unit) (:features :io :state)
                                   -> Unit
                                 write-state! cursor
@@ -2037,7 +2037,7 @@
                                   , d!
                               , :on-keydown
                                 Some $ fn (e d!)
-                                  hint-fn $ Fn respo.schema/RespoEvent
+                                  fn-type $ Fn respo.schema/RespoEvent
                                     Fn *dispatch-op (-> Unit) (:features :io :state)
                                     -> Unit
                                   let
@@ -2094,13 +2094,13 @@
                             {}
                               :class-name $ join-classes ([] css/button) (read-field-list options :confirm-class)
                               :on-click $ fn (e d!)
-                                hint-fn $ Fn respo.schema/RespoEvent
+                                fn-type $ Fn respo.schema/RespoEvent
                                   Fn *dispatch-op (-> Unit) (:features :io :state)
                                   -> Unit
                                 check-submit! d!
                             <> $ read-text options :button-text |Finish
                       comp-esc-listener show? $ fn (d!)
-                        hint-fn $ Fn
+                        fn-type $ Fn
                           Fn *dispatch-op (-> Unit) (:features :io :state)
                           -> Unit
                         on-close! d!
@@ -2138,13 +2138,13 @@
             %{} 'TestEntry (:name |absent-remains-nil)
               :code $ quote $ assert=
                   fn ()
-                    hint-fn $ Fn
+                    fn-type $ Fn
                       -> $ JsNullish Number
                       :features :js-ffi
                     , nil
                 prompt-placeholder $
                   fn ()
-                    hint-fn $ Fn
+                    fn-type $ Fn
                       -> $ JsNullish Number
                       :features :js-ffi
                     , nil
@@ -2158,11 +2158,11 @@
             %{} 'TestEntry (:name |invalid-values-rejected)
               :code $ quote $ let
                   check-invalid! $ fn (value)
-                    hint-fn $ Fn T (-> Unit) (:generics T) (:open :decode)
+                    fn-type $ Fn T (-> Unit) (:generics T) (:open :decode)
                     assert= true $ try
                       do (prompt-placeholder value) false
                       fn (message)
-                        hint-fn $ Fn String $ -> Bool
+                        fn-type $ Fn String $ -> Bool
                         , true
                 check-invalid! 42
                 check-invalid! true
@@ -2186,7 +2186,7 @@
               :code $ quote $ is
                 = | $ prompt-validation-error $
                   fn ()
-                    hint-fn $ Fn
+                    fn-type $ Fn
                       -> $ JsNullish Number
                       :features :js-ffi
                     , nil
@@ -2232,7 +2232,7 @@
                   (:err _) (raise "|Menu items must be List")
               map (menu-items raw-items)
                 fn (info)
-                  hint-fn $ Fn schema/MenuItemInput $ -> schema/MenuItem
+                  fn-type $ Fn schema/MenuItemInput $ -> schema/MenuItem
                   match info
                     (schema/MenuItem item) item
                     (Map item-map)
@@ -2268,7 +2268,7 @@
                 (:some cb)
                   if (fn? cb)
                     fn (e d!)
-                      hint-fn $ Fn (Map Tag schema/EventDataValue)
+                      fn-type $ Fn (Map Tag schema/EventDataValue)
                         Fn *dispatch-op $ -> Unit
                         -> Unit
                       cb e d!
@@ -2379,7 +2379,7 @@
                     , :style
                   , false
                 fn (message)
-                  hint-fn $ Fn String $ -> Bool
+                  fn-type $ Fn String $ -> Bool
                   , true
               assert= true $ try
                 do
@@ -2387,14 +2387,14 @@
                     {} $ :style $ {} (:color |red)
                       :transform $
                         fn ()
-                          hint-fn $ Fn
+                          fn-type $ Fn
                             -> $ JsNullish Number
                             :features :js-ffi
                           , nil
                     , :style
                   , false
                 fn (message)
-                  hint-fn $ Fn String $ -> Bool
+                  fn-type $ Fn String $ -> Bool
                   , true
             :tags $ #{} :unit
         'read-text $ %{} 'CodeEntry (:doc "|读取文本选项并校验为字符串，nil 时使用默认文本。")
@@ -2440,7 +2440,7 @@
             :open :decode
         'show-modal! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn show-modal! (self d!)
-            hint-fn $ Fn ModalPluginState
+            fn-type $ Fn ModalPluginState
               Fn *dispatch-op $ -> R
               -> R
               :generics R
@@ -2527,14 +2527,14 @@
                 cursor $ [] :prompt-test
                 *called $ ref |
                 callback $ fn (text)
-                  hint-fn $ Fn String (-> Unit) (:features :state)
+                  fn-type $ Fn String (-> Unit) (:features :state)
                   reset! *called text
                   , &unit
               store-prompt-task! cursor callback
               (take-prompt-task! cursor) .fold
                 fn () &unit
                 fn (task)
-                  hint-fn $ Fn
+                  fn-type $ Fn
                     Fn String (-> Unit) (:features :io :state)
                     -> Unit
                   task |hello
@@ -2556,7 +2556,7 @@
                     (:none)
                       {} $ :show? false
                 on-read $ read-on-read raw-options $ fn (e d!)
-                  hint-fn $ Fn (Map Tag schema/EventDataValue)
+                  fn-type $ Fn (Map Tag schema/EventDataValue)
                     Fn *dispatch-op $ -> Unit
                     -> Unit
                   d! $ respo-alerts.schema/Op :states cursor $ &map:assoc (as-state-map state) :show? false
@@ -2589,7 +2589,7 @@
                     (:none)
                       {} $ :show? false
                 on-read $ read-on-read raw-options $ fn (e d!)
-                  hint-fn $ Fn (Map Tag schema/EventDataValue)
+                  fn-type $ Fn (Map Tag schema/EventDataValue)
                     Fn *dispatch-op $ -> Unit
                     -> Unit
                   d! $ state-op cursor $ &map:assoc (as-state-map state) :show? false
@@ -2622,14 +2622,14 @@
                     , options $ &map:assoc options :text $ read-text state :text |
                   modal-visible? state
                   fn (e d!)
-                    hint-fn $ Fn (Map Tag schema/EventDataValue)
+                    fn-type $ Fn (Map Tag schema/EventDataValue)
                       Fn *dispatch-op $ -> Unit
                       -> Unit
                     d! $ respo-alerts.schema/Op :states cursor $ &map:assoc (as-state-map state) :show? false
                     (take-prompt-task! cursor) .fold
                       fn () &unit
                       fn (task)
-                        hint-fn $ Fn
+                        fn-type $ Fn
                           Fn String (-> Unit) (:features :io :state)
                           -> Unit
                         task |
@@ -2668,14 +2668,14 @@
                     , options $ &map:assoc options :text $ read-text state :text |
                   modal-visible? state
                   fn (e d!)
-                    hint-fn $ Fn (Map Tag schema/EventDataValue)
+                    fn-type $ Fn (Map Tag schema/EventDataValue)
                       Fn *dispatch-op $ -> Unit
                       -> Unit
                     d! $ state-op cursor $ &map:assoc (as-state-map state) :show? false
                     (take-prompt-task! cursor) .fold
                       fn () &unit
                       fn (task)
-                        hint-fn $ Fn
+                        fn-type $ Fn
                           Fn String (-> Unit) (:features :io :state)
                           -> Unit
                         task |
@@ -2761,7 +2761,7 @@
                   dispatch-fn (d!)
                     d! $ respo-alerts.schema/Op :states cursor $ &map:assoc (as-state-map state) :show? false
                   fn (result d!)
-                    hint-fn $ Fn (JsNullish schema/MenuItem)
+                    fn-type $ Fn (JsNullish schema/MenuItem)
                       Fn *dispatch-op $ -> Unit
                       -> Unit
                     call-modal-menu-result! options result d!
@@ -2787,7 +2787,7 @@
                   dispatch-fn (d!)
                     d! $ state-op cursor $ modal-updated-state state false
                   fn (result d!)
-                    hint-fn $ Fn (JsNullish schema/MenuItem)
+                    fn-type $ Fn (JsNullish schema/MenuItem)
                       Fn *dispatch-op $ -> Unit
                       -> Unit
                     call-modal-menu-result! options result d!
@@ -2826,19 +2826,19 @@
                   {} $ :show? false
                 node $ comp-prompt-modal (>> states :modal) raw-options (modal-visible? state)
                   fn (text d!)
-                    hint-fn $ Fn String
+                    fn-type $ Fn String
                       Fn *dispatch-op (-> Unit) (:features :io :state)
                       -> Unit
                     d! $ respo-alerts.schema/Op :states cursor $ &map:assoc (as-state-map state) :show? false
                     (take-prompt-task! cursor) .fold
                       fn () &unit
                       fn (task)
-                        hint-fn $ Fn
+                        fn-type $ Fn
                           Fn String (-> Unit) (:features :io :state)
                           -> Unit
                         task text
                   fn (d!)
-                    hint-fn $ Fn
+                    fn-type $ Fn
                       Fn *dispatch-op (-> Unit) (:features :io :state)
                       -> Unit
                     clear-prompt-task! cursor
@@ -2862,19 +2862,19 @@
                   {} $ :show? false
                 node $ comp-prompt-modal-with (>> states :modal) raw-options (modal-visible? state)
                   fn (text d!)
-                    hint-fn $ Fn String
+                    fn-type $ Fn String
                       Fn *dispatch-op (-> Unit) (:features :io :state)
                       -> Unit
                     d! $ state-op cursor $ modal-updated-state state false
                     (take-prompt-task! cursor) .fold
                       fn () &unit
                       fn (task)
-                        hint-fn $ Fn
+                        fn-type $ Fn
                           Fn String (-> Unit) (:features :io :state)
                           -> Unit
                         task text
                   fn (d!)
-                    hint-fn $ Fn
+                    fn-type $ Fn
                       Fn *dispatch-op (-> Unit) (:features :io :state)
                       -> Unit
                     clear-prompt-task! cursor
@@ -3281,7 +3281,7 @@
           :code $ quote $ defn merge-optional-styles (base active)
             let
                 read-style-opt $ fn (value)
-                  hint-fn $ Fn Dynamic
+                  fn-type $ Fn Dynamic
                     -> $ Option schema/StyleMap
                     :open :decode
                   if (nil? value)
@@ -3314,37 +3314,37 @@
             %{} 'TestEntry (:name |missing-stays-nil)
               :code $ quote $ assert=
                   fn ()
-                    hint-fn $ Fn
+                    fn-type $ Fn
                       -> $ JsNullish Number
                       :features :js-ffi
                     , nil
                 merge-optional-styles
                     fn ()
-                      hint-fn $ Fn
+                      fn-type $ Fn
                         -> $ JsNullish Number
                         :features :js-ffi
                       , nil
-                  (fn () (hint-fn (Fn (-> (JsNullish Number)) (:features :js-ffi))) nil)
+                  (fn () (fn-type (Fn (-> (JsNullish Number)) (:features :js-ffi))) nil)
               :tags $ #{} :unit
             %{} 'TestEntry (:name |one-sided-and-empty-styles)
               :code $ quote $ let
                   style $ {} $ :color |red
                 assert= style $ merge-optional-styles
                     fn ()
-                      hint-fn $ Fn
+                      fn-type $ Fn
                         -> $ JsNullish Number
                         :features :js-ffi
                       , nil
                   , style
                 assert= style $ merge-optional-styles style $
                   fn ()
-                    hint-fn $ Fn
+                    fn-type $ Fn
                       -> $ JsNullish Number
                       :features :js-ffi
                     , nil
                 assert= ({})
                   merge-optional-styles ({})
-                    (fn () (hint-fn (Fn (-> (JsNullish Number)) (:features :js-ffi))) nil)
+                    (fn () (fn-type (Fn (-> (JsNullish Number)) (:features :js-ffi))) nil)
               :tags $ #{} :unit
             %{} 'TestEntry (:name |active-overrides-base)
               :code $ quote $ assert=
@@ -3356,31 +3356,31 @@
             %{} 'TestEntry (:name |invalid-containers-rejected)
               :code $ quote $ let
                   check-invalid! $ fn (value)
-                    hint-fn $ Fn T (-> Unit) (:generics T) (:open :decode)
+                    fn-type $ Fn T (-> Unit) (:generics T) (:open :decode)
                     assert= true $ try
                       do
                         merge-optional-styles value $
                           fn ()
-                            hint-fn $ Fn
+                            fn-type $ Fn
                               -> $ JsNullish Number
                               :features :js-ffi
                             , nil
                         , false
                       fn (message)
-                        hint-fn $ Fn String $ -> Bool
+                        fn-type $ Fn String $ -> Bool
                         = message "|Style must be Map or nil"
                     assert= true $ try
                       do
                         merge-optional-styles
                             fn ()
-                              hint-fn $ Fn
+                              fn-type $ Fn
                                 -> $ JsNullish Number
                                 :features :js-ffi
                               , nil
                           , value
                         , false
                       fn (message)
-                        hint-fn $ Fn String $ -> Bool
+                        fn-type $ Fn String $ -> Bool
                         = message "|Style must be Map or nil"
                 check-invalid! 42
                 check-invalid! true
@@ -3411,7 +3411,7 @@
               assert= true $ read-bool
                 {} $ :show? $
                   fn ()
-                    hint-fn $ Fn
+                    fn-type $ Fn
                       -> $ JsNullish Number
                       :features :js-ffi
                     , nil
@@ -3456,7 +3456,7 @@
               :code $ quote $ do
                 assert= None $ read-field
                     fn ()
-                      hint-fn $ Fn
+                      fn-type $ Fn
                         -> $ JsNullish Number
                         :features :js-ffi
                       , nil
@@ -3464,7 +3464,7 @@
                 assert= None $ read-field
                   {} $ :style $
                     fn ()
-                      hint-fn $ Fn
+                      fn-type $ Fn
                         -> $ JsNullish Number
                         :features :js-ffi
                       , nil
@@ -3504,7 +3504,7 @@
                 read-field-list
                   {} $ :class $
                     fn ()
-                      hint-fn $ Fn
+                      fn-type $ Fn
                         -> $ JsNullish Number
                         :features :js-ffi
                       , nil
@@ -3525,7 +3525,7 @@
               assert= 0 $ read-field-or
                 {} $ :n $
                   fn ()
-                    hint-fn $ Fn
+                    fn-type $ Fn
                       -> $ JsNullish Number
                       :features :js-ffi
                     , nil
