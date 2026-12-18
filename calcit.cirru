@@ -254,15 +254,10 @@
         '%alert-actions $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defimpl AlertPluginState AlertActions
             .render $ fn (self)
-              fn-type $ Fn AlertPluginState $ -> respo.schema/Component
               match self $
                 :plugin node cursor state
                 , node
             .show $ fn (self d! text)
-              fn-type $ Fn AlertPluginState
-                Fn *dispatch-op $ -> Unit
-                Option String
-                -> Unit
               match self $
                 :plugin node cursor state
                 match text
@@ -275,16 +270,12 @@
                       d! $ respo-alerts.schema/Op :states cursor $ &map:assoc (as-state-map state) :show? true
                       , &unit
             .close $ fn (self d!)
-              fn-type $ Fn AlertPluginState
-                Fn *dispatch-op $ -> Unit
-                -> Unit
               match self $
                 :plugin node cursor state
                 do
                   d! $ respo-alerts.schema/Op :states cursor $ &map:assoc (as-state-map state) :show? false
                   , &unit
             .show? $ fn (self)
-              fn-type $ Fn AlertPluginState $ -> Bool
               match self $
                 :plugin node cursor state
                 modal-visible? state
@@ -321,7 +312,6 @@
         '%confirm-actions $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defimpl ConfirmPluginState ConfirmActions
             .render $ fn (self)
-              fn-type $ Fn ConfirmPluginState $ -> respo.schema/Component
               match self $
                 :plugin node cursor state
                 , node
@@ -362,7 +352,6 @@
                 do (clear-prompt-task! cursor)
                   d! $ respo-alerts.schema/Op :states cursor $ &map:assoc (as-state-map state) :show? false
             .show? $ fn (self)
-              fn-type $ Fn ConfirmPluginState $ -> Bool
               match self $
                 :plugin node cursor state
                 modal-visible? state
@@ -404,7 +393,6 @@
         '%drawer-actions $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defimpl DrawerPluginState DrawerActions
             .render $ fn (self)
-              fn-type $ Fn DrawerPluginState $ -> respo.schema/Component
               match self $
                 :plugin node cursor state
                 , node
@@ -429,7 +417,6 @@
                   d! $ respo-alerts.schema/Op :states cursor $ &map:assoc (as-state-map state) :show? false
                   , &unit
             .show? $ fn (self)
-              fn-type $ Fn DrawerPluginState $ -> Bool
               match self $
                 :plugin node cursor state
                 modal-visible? state
@@ -438,14 +425,12 @@
         '%modal-actions $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defimpl ModalPluginState ModalActions
             .render $ fn (self)
-              fn-type $ Fn ModalPluginState $ -> respo.schema/Component
               match self $
                 :plugin node cursor state
                 , node
             .show show-modal!
             .close close-modal!
             .show? $ fn (self)
-              fn-type $ Fn ModalPluginState $ -> Bool
               match self $
                 :plugin node cursor state
                 modal-visible? state
@@ -486,7 +471,6 @@
         '%modal-menu-actions $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defimpl ModalMenuPluginState ModalMenuActions
             .render $ fn (self)
-              fn-type $ Fn ModalMenuPluginState $ -> respo.schema/Component
               match self $
                 :plugin node cursor state
                 , node
@@ -511,7 +495,6 @@
                   d! $ respo-alerts.schema/Op :states cursor $ &map:assoc (as-state-map state) :show? false
                   , &unit
             .show? $ fn (self)
-              fn-type $ Fn ModalMenuPluginState $ -> Bool
               match self $
                 :plugin node cursor state
                 modal-visible? state
@@ -520,7 +503,6 @@
         '%prompt-actions $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defimpl PromptPluginNodeCursorState PromptActions
             .render $ fn (self)
-              fn-type $ Fn PromptPluginNodeCursorState $ -> respo.schema/Component
               match self $
                 :plugin node cursor state
                 , node
@@ -548,7 +530,6 @@
                   d! $ respo-alerts.schema/Op :states cursor $ &map:assoc (as-state-map state) :show? false
                   , &unit
             .show? $ fn (self)
-              fn-type $ Fn PromptPluginNodeCursorState $ -> Bool
               match self $
                 :plugin node cursor state
                 modal-visible? state
@@ -592,15 +573,10 @@
         '%typed-alert-actions $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defimpl TypedAlertPluginState AlertActions
             .render $ fn (self)
-              fn-type $ Fn TypedAlertPluginState $ -> respo.schema/Component
               match self $
                 :plugin node cursor state state-op
                 , node
             .show $ fn (self d! text)
-              fn-type $ Fn TypedAlertPluginState
-                Fn *dispatch-op $ -> Unit
-                Option String
-                -> Unit
               match self $
                 :plugin node cursor state state-op
                 match text
@@ -613,16 +589,12 @@
                       d! $ state-op cursor $ &map:assoc (as-state-map state) :show? true
                       , &unit
             .close $ fn (self d!)
-              fn-type $ Fn TypedAlertPluginState
-                Fn *dispatch-op $ -> Unit
-                -> Unit
               match self $
                 :plugin node cursor state state-op
                 do
                   d! $ state-op cursor $ &map:assoc (as-state-map state) :show? false
                   , &unit
             .show? $ fn (self)
-              fn-type $ Fn TypedAlertPluginState $ -> Bool
               match self $
                 :plugin node cursor state state-op
                 modal-visible? state
@@ -668,7 +640,6 @@
         '%typed-confirm-actions $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defimpl TypedConfirmPluginState ConfirmActions
             .render $ fn (self)
-              fn-type $ Fn TypedConfirmPluginState $ -> respo.schema/Component
               match self $
                 :plugin node cursor state state-op
                 , node
@@ -709,7 +680,6 @@
                 do (clear-prompt-task! cursor)
                   d! $ state-op cursor $ &map:assoc (as-state-map state) :show? false
             .show? $ fn (self)
-              fn-type $ Fn TypedConfirmPluginState $ -> Bool
               match self $
                 :plugin node cursor state state-op
                 modal-visible? state
@@ -718,7 +688,6 @@
         '%typed-drawer-actions $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defimpl TypedDrawerState DrawerActions
             .render $ fn (self)
-              fn-type $ Fn TypedDrawerState $ -> respo.schema/Component
               match self $
                 :plugin node cursor state state-op
                 , node
@@ -743,7 +712,6 @@
                   d! $ state-op cursor $ modal-updated-state state false
                   , &unit
             .show? $ fn (self)
-              fn-type $ Fn TypedDrawerState $ -> Bool
               match self $
                 :plugin node cursor state state-op
                 modal-visible? state
@@ -752,7 +720,6 @@
         '%typed-modal-actions $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defimpl TypedModalPluginState ModalActions
             .render $ fn (self)
-              fn-type $ Fn TypedModalPluginState $ -> respo.schema/Component
               match self $
                 :plugin node cursor state state-op
                 , node
@@ -773,7 +740,6 @@
                 :plugin node cursor state state-op
                 d! $ state-op cursor $ modal-updated-state state false
             .show? $ fn (self)
-              fn-type $ Fn TypedModalPluginState $ -> Bool
               match self $
                 :plugin node cursor state state-op
                 modal-visible? state
@@ -817,7 +783,6 @@
         '%typed-modal-menu-actions $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defimpl TypedModalMenuState ModalMenuActions
             .render $ fn (self)
-              fn-type $ Fn TypedModalMenuState $ -> respo.schema/Component
               match self $
                 :plugin node cursor state state-op
                 , node
@@ -842,7 +807,6 @@
                   d! $ state-op cursor $ modal-updated-state state false
                   , &unit
             .show? $ fn (self)
-              fn-type $ Fn TypedModalMenuState $ -> Bool
               match self $
                 :plugin node cursor state state-op
                 modal-visible? state
@@ -851,7 +815,6 @@
         '%typed-prompt-actions $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defimpl TypedPromptPluginState PromptActions
             .render $ fn (self)
-              fn-type $ Fn TypedPromptPluginState $ -> respo.schema/Component
               match self $
                 :plugin node cursor state state-op
                 , node
@@ -879,7 +842,6 @@
                   d! $ state-op cursor $ modal-updated-state state false
                   , &unit
             .show? $ fn (self)
-              fn-type $ Fn TypedPromptPluginState $ -> Bool
               match self $
                 :plugin node cursor state state-op
                 modal-visible? state
@@ -1144,7 +1106,6 @@
                     decode-map-as
                       &map:fold-kv m (&map:empty m)
                         fn (acc k v)
-                          fn-type $ Fn (Map respo.schema/CoordKey EdnValue) respo.schema/CoordKey EdnValue $ -> (Map respo.schema/CoordKey EdnValue)
                           match v
                             (:nil) acc
                             _ $ &map:assoc acc k v
@@ -1775,7 +1736,6 @@
                       decode-map-as
                         &map:fold-kv raw (&map:empty raw)
                           fn (acc k v)
-                            fn-type $ Fn (Map Tag EdnValue) Tag EdnValue $ -> (Map Tag EdnValue)
                             match v
                               (:nil) acc
                               _ $ &map:assoc acc k v
@@ -2232,7 +2192,6 @@
                   (:err _) (raise "|Menu items must be List")
               map (menu-items raw-items)
                 fn (info)
-                  fn-type $ Fn schema/MenuItemInput $ -> schema/MenuItem
                   match info
                     (schema/MenuItem item) item
                     (Map item-map)
@@ -2267,12 +2226,7 @@
               match found
                 (:some cb)
                   if (fn? cb)
-                    fn (e d!)
-                      fn-type $ Fn (Map Tag schema/EventDataValue)
-                        Fn *dispatch-op $ -> Unit
-                        -> Unit
-                      cb e d!
-                      , &unit
+                    fn (e d!) (cb e d!) &unit
                     , default-fn
                 (:none) default-fn
           :examples $ []
@@ -2556,9 +2510,6 @@
                     (:none)
                       {} $ :show? false
                 on-read $ read-on-read raw-options $ fn (e d!)
-                  fn-type $ Fn (Map Tag schema/EventDataValue)
-                    Fn *dispatch-op $ -> Unit
-                    -> Unit
                   d! $ respo-alerts.schema/Op :states cursor $ &map:assoc (as-state-map state) :show? false
                 node $ comp-alert-modal
                   match (read-field state :text)
@@ -2589,9 +2540,6 @@
                     (:none)
                       {} $ :show? false
                 on-read $ read-on-read raw-options $ fn (e d!)
-                  fn-type $ Fn (Map Tag schema/EventDataValue)
-                    Fn *dispatch-op $ -> Unit
-                    -> Unit
                   d! $ state-op cursor $ &map:assoc (as-state-map state) :show? false
                 node $ comp-alert-modal
                   match (read-field state :text)
@@ -2622,17 +2570,10 @@
                     , options $ &map:assoc options :text $ read-text state :text |
                   modal-visible? state
                   fn (e d!)
-                    fn-type $ Fn (Map Tag schema/EventDataValue)
-                      Fn *dispatch-op $ -> Unit
-                      -> Unit
                     d! $ respo-alerts.schema/Op :states cursor $ &map:assoc (as-state-map state) :show? false
                     (take-prompt-task! cursor) .fold
                       fn () &unit
-                      fn (task)
-                        fn-type $ Fn
-                          Fn String (-> Unit) (:features :io :state)
-                          -> Unit
-                        task |
+                      fn (task) (task |)
                     , &unit
                   dispatch-fn (d!) (clear-prompt-task! cursor)
                     d! $ respo-alerts.schema/Op :states cursor $ &map:assoc (as-state-map state) :show? false
@@ -2668,17 +2609,10 @@
                     , options $ &map:assoc options :text $ read-text state :text |
                   modal-visible? state
                   fn (e d!)
-                    fn-type $ Fn (Map Tag schema/EventDataValue)
-                      Fn *dispatch-op $ -> Unit
-                      -> Unit
                     d! $ state-op cursor $ &map:assoc (as-state-map state) :show? false
                     (take-prompt-task! cursor) .fold
                       fn () &unit
-                      fn (task)
-                        fn-type $ Fn
-                          Fn String (-> Unit) (:features :io :state)
-                          -> Unit
-                        task |
+                      fn (task) (task |)
                     , &unit
                   dispatch-fn (d!) (clear-prompt-task! cursor)
                     d! $ state-op cursor $ &map:assoc (as-state-map state) :show? false
@@ -2760,11 +2694,7 @@
                 node $ comp-modal-menu options (modal-visible? state)
                   dispatch-fn (d!)
                     d! $ respo-alerts.schema/Op :states cursor $ &map:assoc (as-state-map state) :show? false
-                  fn (result d!)
-                    fn-type $ Fn (JsNullish schema/MenuItem)
-                      Fn *dispatch-op $ -> Unit
-                      -> Unit
-                    call-modal-menu-result! options result d!
+                  fn (result d!) (call-modal-menu-result! options result d!)
                     d! $ respo-alerts.schema/Op :states cursor $ &map:assoc (as-state-map state) :show? false
               ModalMenuPluginState :plugin node cursor state
           :examples $ [] $ quote
@@ -2786,11 +2716,7 @@
                 node $ comp-modal-menu options (modal-visible? state)
                   dispatch-fn (d!)
                     d! $ state-op cursor $ modal-updated-state state false
-                  fn (result d!)
-                    fn-type $ Fn (JsNullish schema/MenuItem)
-                      Fn *dispatch-op $ -> Unit
-                      -> Unit
-                    call-modal-menu-result! options result d!
+                  fn (result d!) (call-modal-menu-result! options result d!)
                     d! $ state-op cursor $ modal-updated-state state false
               TypedModalMenuState :plugin node cursor state state-op
           :examples $ []
@@ -2826,22 +2752,11 @@
                   {} $ :show? false
                 node $ comp-prompt-modal (>> states :modal) raw-options (modal-visible? state)
                   fn (text d!)
-                    fn-type $ Fn String
-                      Fn *dispatch-op (-> Unit) (:features :io :state)
-                      -> Unit
                     d! $ respo-alerts.schema/Op :states cursor $ &map:assoc (as-state-map state) :show? false
                     (take-prompt-task! cursor) .fold
                       fn () &unit
-                      fn (task)
-                        fn-type $ Fn
-                          Fn String (-> Unit) (:features :io :state)
-                          -> Unit
-                        task text
-                  fn (d!)
-                    fn-type $ Fn
-                      Fn *dispatch-op (-> Unit) (:features :io :state)
-                      -> Unit
-                    clear-prompt-task! cursor
+                      fn (task) (task text)
+                  fn (d!) (clear-prompt-task! cursor)
                     d! $ respo-alerts.schema/Op :states cursor $ &map:assoc (as-state-map state) :show? false
               PromptPluginNodeCursorState :plugin node cursor state
           :examples $ [] $ quote
@@ -2862,22 +2777,11 @@
                   {} $ :show? false
                 node $ comp-prompt-modal-with (>> states :modal) raw-options (modal-visible? state)
                   fn (text d!)
-                    fn-type $ Fn String
-                      Fn *dispatch-op (-> Unit) (:features :io :state)
-                      -> Unit
                     d! $ state-op cursor $ modal-updated-state state false
                     (take-prompt-task! cursor) .fold
                       fn () &unit
-                      fn (task)
-                        fn-type $ Fn
-                          Fn String (-> Unit) (:features :io :state)
-                          -> Unit
-                        task text
-                  fn (d!)
-                    fn-type $ Fn
-                      Fn *dispatch-op (-> Unit) (:features :io :state)
-                      -> Unit
-                    clear-prompt-task! cursor
+                      fn (task) (task text)
+                  fn (d!) (clear-prompt-task! cursor)
                     d! $ state-op cursor $ modal-updated-state state false
                   fn (cursor payload d!)
                     d! $ state-op cursor payload
