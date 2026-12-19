@@ -263,17 +263,17 @@
                 match text
                   (:some t)
                     do
-                      d! $ respo-alerts.schema/Op :states cursor $ -> (as-state-map state) (&map:assoc :show? true) (&map:assoc :text t)
+                      d! $ make-states-op cursor $ -> (as-state-map state) (&map:assoc :show? true) (&map:assoc :text t)
                       , &unit
                   (:none)
                     do
-                      d! $ respo-alerts.schema/Op :states cursor $ &map:assoc (as-state-map state) :show? true
+                      d! $ make-states-op cursor $ &map:assoc (as-state-map state) :show? true
                       , &unit
             .close $ fn (self d!)
               match self $
                 :plugin node cursor state
                 do
-                  d! $ respo-alerts.schema/Op :states cursor $ &map:assoc (as-state-map state) :show? false
+                  d! $ make-states-op cursor $ &map:assoc (as-state-map state) :show? false
                   , &unit
             .show? $ fn (self)
               match self $
@@ -327,7 +327,7 @@
                   store-prompt-task! cursor $ as-prompt-task $ fn (ignored)
                     fn-type $ Fn String $ -> Unit
                     next-task
-                  d! $ respo-alerts.schema/Op :states cursor $ -> (as-state-map state) (&map:assoc :show? true) (&map:assoc :text |)
+                  d! $ make-states-op cursor $ -> (as-state-map state) (&map:assoc :show? true) (&map:assoc :text |)
             .show-with-text $ fn (self d! text next-task)
               fn-type $ Fn ConfirmPluginState
                 Fn *dispatch-op (-> Unit) (:features :io :state)
@@ -341,7 +341,7 @@
                   store-prompt-task! cursor $ as-prompt-task $ fn (ignored)
                     fn-type $ Fn String $ -> Unit
                     next-task
-                  d! $ respo-alerts.schema/Op :states cursor $ -> (as-state-map state) (&map:assoc :show? true) (&map:assoc :text text)
+                  d! $ make-states-op cursor $ -> (as-state-map state) (&map:assoc :show? true) (&map:assoc :text text)
             .close $ fn (self d!)
               fn-type $ Fn ConfirmPluginState
                 Fn *dispatch-op (-> Unit) (:features :io :state)
@@ -350,7 +350,7 @@
               match self $
                 :plugin node cursor state
                 do (clear-prompt-task! cursor)
-                  d! $ respo-alerts.schema/Op :states cursor $ &map:assoc (as-state-map state) :show? false
+                  d! $ make-states-op cursor $ &map:assoc (as-state-map state) :show? false
             .show? $ fn (self)
               match self $
                 :plugin node cursor state
@@ -404,7 +404,7 @@
               match self $
                 :plugin node cursor state
                 do
-                  d! $ respo-alerts.schema/Op :states cursor $ &map:assoc (as-state-map state) :show? true
+                  d! $ make-states-op cursor $ &map:assoc (as-state-map state) :show? true
                   , &unit
             .close $ fn (self d!)
               fn-type $ Fn DrawerPluginState
@@ -414,7 +414,7 @@
               match self $
                 :plugin node cursor state
                 do
-                  d! $ respo-alerts.schema/Op :states cursor $ &map:assoc (as-state-map state) :show? false
+                  d! $ make-states-op cursor $ &map:assoc (as-state-map state) :show? false
                   , &unit
             .show? $ fn (self)
               match self $
@@ -482,7 +482,7 @@
               match self $
                 :plugin node cursor state
                 do
-                  d! $ respo-alerts.schema/Op :states cursor $ &map:assoc (as-state-map state) :show? true
+                  d! $ make-states-op cursor $ &map:assoc (as-state-map state) :show? true
                   , &unit
             .close $ fn (self d!)
               fn-type $ Fn ModalMenuPluginState
@@ -492,7 +492,7 @@
               match self $
                 :plugin node cursor state
                 do
-                  d! $ respo-alerts.schema/Op :states cursor $ &map:assoc (as-state-map state) :show? false
+                  d! $ make-states-op cursor $ &map:assoc (as-state-map state) :show? false
                   , &unit
             .show? $ fn (self)
               match self $
@@ -517,7 +517,7 @@
                 :plugin node cursor state
                 do
                   store-prompt-task! cursor $ as-prompt-task next-task
-                  d! $ respo-alerts.schema/Op :states cursor $ &map:assoc (as-state-map state) :show? true
+                  d! $ make-states-op cursor $ &map:assoc (as-state-map state) :show? true
                   , &unit
             .close $ fn (self d!)
               fn-type $ Fn PromptPluginNodeCursorState
@@ -527,7 +527,7 @@
               match self $
                 :plugin node cursor state
                 do (clear-prompt-task! cursor)
-                  d! $ respo-alerts.schema/Op :states cursor $ &map:assoc (as-state-map state) :show? false
+                  d! $ make-states-op cursor $ &map:assoc (as-state-map state) :show? false
                   , &unit
             .show? $ fn (self)
               match self $
@@ -1152,7 +1152,7 @@
               :open :decode
             match self $
               :plugin node cursor state
-              d! $ respo-alerts.schema/Op :states cursor $ modal-updated-state state false
+              d! $ make-states-op cursor $ modal-updated-state state false
           :examples $ []
           :schema $ quote $ Fn ModalPluginState
             Fn *dispatch-op $ -> R
@@ -1511,7 +1511,7 @@
           :doc "||Prompt modal component. Shows a dialog with text input field and validation. Used internally by use-prompt hook."
           :code $ quote $ defcomp comp-prompt-modal (states options show? on-finish! on-close!)
             prompt-modal-body states options show? on-finish! on-close! $ fn (cursor payload d!)
-              d! $ respo-alerts.schema/Op :states cursor $ decode-map-as payload respo-alerts.schema/StateValue
+              d! $ make-states-op cursor $ decode-map-as payload respo-alerts.schema/StateValue
           :examples $ [] $ quote
             comp-prompt-modal states
               {} (:text "|Enter name") (:placeholder |name)
@@ -1768,6 +1768,12 @@
               assert= true $ legacy-truthy? 0
               assert= true $ legacy-truthy? |
             :tags $ #{} :unit
+        'make-states-op $ %{} 'CodeEntry
+          :doc "|Construct a :states dispatch operation compatible with the host :dispatch-op type slot for default alert plugins. Prefer use-*-with when passing an explicit app Op constructor."
+          :code $ quote $ defn make-states-op (cursor payload)
+            unsafe-coerce (respo-alerts.schema/Op :states cursor payload) *dispatch-op
+          :examples $ []
+          :schema $ quote $ Fn (List respo.schema/CoordKey) schema/StateValue (-> *dispatch-op) (:features :erased-cache) (:open :decode)
         'menu-items $ %{} 'CodeEntry
           :doc "|Validate the required list container without guessing the heterogeneous item payload or replacing invalid input with an empty list."
           :code $ quote $ defn menu-items (value)
@@ -2401,7 +2407,7 @@
               :open :decode
             match self $
               :plugin node cursor state
-              d! $ respo-alerts.schema/Op :states cursor $ modal-updated-state state true
+              d! $ make-states-op cursor $ modal-updated-state state true
           :examples $ []
           :schema $ quote $ Fn ModalPluginState
             Fn *dispatch-op $ -> R
@@ -2510,14 +2516,14 @@
                     (:none)
                       {} $ :show? false
                 on-read $ read-on-read raw-options $ fn (e d!)
-                  d! $ respo-alerts.schema/Op :states cursor $ &map:assoc (as-state-map state) :show? false
+                  d! $ make-states-op cursor $ &map:assoc (as-state-map state) :show? false
                 node $ comp-alert-modal
                   match (read-field state :text)
                     (:some text) (&map:assoc options :text text)
                     (:none) (&map:dissoc options :text)
                   modal-visible? state
                   , on-read $ fn (d!)
-                    d! $ respo-alerts.schema/Op :states cursor $ &map:assoc (as-state-map state) :show? false
+                    d! $ make-states-op cursor $ &map:assoc (as-state-map state) :show? false
               AlertPluginState :plugin node cursor state
           :examples $ [] $ quote
             let
@@ -2570,13 +2576,13 @@
                     , options $ &map:assoc options :text $ read-text state :text |
                   modal-visible? state
                   fn (e d!)
-                    d! $ respo-alerts.schema/Op :states cursor $ &map:assoc (as-state-map state) :show? false
+                    d! $ make-states-op cursor $ &map:assoc (as-state-map state) :show? false
                     (take-prompt-task! cursor) .fold
                       fn () &unit
                       fn (task) (task |)
                     , &unit
                   dispatch-fn (d!) (clear-prompt-task! cursor)
-                    d! $ respo-alerts.schema/Op :states cursor $ &map:assoc (as-state-map state) :show? false
+                    d! $ make-states-op cursor $ &map:assoc (as-state-map state) :show? false
                     , &unit
               ConfirmPluginState :plugin node cursor state
           :examples $ []
@@ -2634,7 +2640,7 @@
                   {} $ :show? false
                 node $ comp-drawer options (modal-visible? state)
                   fn (d!)
-                    d! $ respo-alerts.schema/Op :states cursor $ &map:assoc (as-state-map state) :show? false
+                    d! $ make-states-op cursor $ &map:assoc (as-state-map state) :show? false
               DrawerPluginState :plugin node cursor state
           :examples $ [] $ quote
             let
@@ -2672,7 +2678,7 @@
                 state $ as-state-map $ read-field-or states :data
                   {} $ :show? false
                 node $ modal-node options state $ fn (d!)
-                  d! $ respo-alerts.schema/Op :states cursor $ modal-updated-state state false
+                  d! $ make-states-op cursor $ modal-updated-state state false
               ModalPluginState :plugin node cursor $ decode-map-as state $ Map respo.schema/CoordKey respo-alerts.schema/StateValue
           :examples $ [] $ quote
             let
@@ -2693,9 +2699,9 @@
                   {} $ :show? false
                 node $ comp-modal-menu options (modal-visible? state)
                   dispatch-fn (d!)
-                    d! $ respo-alerts.schema/Op :states cursor $ &map:assoc (as-state-map state) :show? false
+                    d! $ make-states-op cursor $ &map:assoc (as-state-map state) :show? false
                   fn (result d!) (call-modal-menu-result! options result d!)
-                    d! $ respo-alerts.schema/Op :states cursor $ &map:assoc (as-state-map state) :show? false
+                    d! $ make-states-op cursor $ &map:assoc (as-state-map state) :show? false
               ModalMenuPluginState :plugin node cursor state
           :examples $ [] $ quote
             let
@@ -2752,12 +2758,12 @@
                   {} $ :show? false
                 node $ comp-prompt-modal (>> states :modal) raw-options (modal-visible? state)
                   fn (text d!)
-                    d! $ respo-alerts.schema/Op :states cursor $ &map:assoc (as-state-map state) :show? false
+                    d! $ make-states-op cursor $ &map:assoc (as-state-map state) :show? false
                     (take-prompt-task! cursor) .fold
                       fn () &unit
                       fn (task) (task text)
                   fn (d!) (clear-prompt-task! cursor)
-                    d! $ respo-alerts.schema/Op :states cursor $ &map:assoc (as-state-map state) :show? false
+                    d! $ make-states-op cursor $ &map:assoc (as-state-map state) :show? false
               PromptPluginNodeCursorState :plugin node cursor state
           :examples $ [] $ quote
             let
