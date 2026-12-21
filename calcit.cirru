@@ -82,8 +82,9 @@
                   button $ {} (:inner-text "|show modal") (:class-name css/button)
                     :on-click $ fn (e d!)
                       fn-type $ Fn respo.schema/RespoEvent
-                        Fn *dispatch-op $ -> Unit
+                        Fn *dispatch-op (-> Unit) (:features :io :state)
                         -> Unit
+                        :features :io :state
                       .show demo-modal d!
                   space-x 8
                   button $ {} (:inner-text "|show modal menu") (:class-name css/button)
@@ -160,16 +161,18 @@
                   button $ {} (:inner-text "|show confirm") (:class-name css/button)
                     :on-click $ fn (e d!)
                       fn-type $ Fn respo.schema/RespoEvent
-                        Fn *dispatch-op $ -> Unit
+                        Fn *dispatch-op (-> Unit) (:features :io :state)
                         -> Unit
+                        :features :io :state
                       .show confirm-plugin d! $ fn () $ println "|after confirmed"
                       , &unit
                   space-x 8
                   button $ {} (:inner-text "|show confirm with text") (:class-name css/button)
                     :on-click $ fn (e d!)
                       fn-type $ Fn respo.schema/RespoEvent
-                        Fn *dispatch-op $ -> Unit
+                        Fn *dispatch-op (-> Unit) (:features :io :state)
                         -> Unit
+                        :features :io :state
                       .show confirm-prompt-plugin d! $ fn (text)
                         fn-type $ Fn String $ -> Unit
                         .show-with-text confirm-plugin d! (str "|Confirmed: " text)
@@ -729,17 +732,19 @@
                 , node
             .show $ fn (self d!)
               fn-type $ Fn TypedModalPluginState
-                Fn *dispatch-op $ -> R
+                Fn *dispatch-op (-> R) (:features :io :state)
                 -> R
                 :generics R
+                :features :io :state
               match self $
                 :plugin node cursor state state-op
                 d! $ state-op cursor $ modal-updated-state state true
             .close $ fn (self d!)
               fn-type $ Fn TypedModalPluginState
-                Fn *dispatch-op $ -> R
+                Fn *dispatch-op (-> R) (:features :io :state)
                 -> R
                 :generics R
+                :features :io :state
               match self $
                 :plugin node cursor state state-op
                 d! $ state-op cursor $ modal-updated-state state false
@@ -861,12 +866,14 @@
           :code $ quote $ deftrait AlertActions
             .render $ Fn Self $ -> respo.schema/Component
             .show $ Fn Self
-              Fn *dispatch-op $ -> Unit
+              Fn *dispatch-op (-> Unit) (:features :io :state)
               Option String
               -> Unit
+              :features :io :state
             .close $ Fn Self
-              Fn *dispatch-op $ -> Unit
+              Fn *dispatch-op (-> Unit) (:features :io :state)
               -> Unit
+              :features :io :state
             .show? $ Fn Self $ -> Bool
           :examples $ []
           :schema $ quote Trait
@@ -928,13 +935,15 @@
           :code $ quote $ deftrait ModalActions
             .render $ Fn Self $ -> respo.schema/Component
             .show $ Fn Self
-              Fn *dispatch-op $ -> R
+              Fn *dispatch-op (-> R) (:features :io :state)
               -> R
               :generics R
+              :features :io :state
             .close $ Fn Self
-              Fn *dispatch-op $ -> R
+              Fn *dispatch-op (-> R) (:features :io :state)
               -> R
               :generics R
+              :features :io :state
             .show? $ Fn Self $ -> Bool
           :examples $ []
           :schema $ quote Trait
@@ -1137,9 +1146,10 @@
                 raise "|modal menu expects :on-result to be a function"
           :examples $ []
           :schema $ quote $ Fn Options (JsNullish schema/MenuItem)
-            Fn *dispatch-op $ -> Unit
+            Fn *dispatch-op (-> Unit) (:features :io :state)
             -> Unit
             :generics Options
+            :features :io :state
             :open :decode
         'clear-prompt-task! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn clear-prompt-task! (cursor)
@@ -1150,18 +1160,20 @@
         'close-modal! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn close-modal! (self d!)
             fn-type $ Fn ModalPluginState
-              Fn *dispatch-op $ -> R
+              Fn *dispatch-op (-> R) (:features :io :state)
               -> R
               :generics R
+              :features :io :state
               :open :decode
             match self $
               :plugin node cursor state
               d! $ make-states-op cursor $ modal-updated-state state false
           :examples $ []
           :schema $ quote $ Fn ModalPluginState
-            Fn *dispatch-op $ -> R
+            Fn *dispatch-op (-> R) (:features :io :state)
             -> R
             :generics R
+            :features :io :state
             :open :decode
         'comp-alert-modal $ %{} 'CodeEntry
           :doc "||Alert modal component. Shows a simple message dialog with a confirm button. Used internally by use-alert hook."
@@ -1178,9 +1190,9 @@
                       :style $ read-style options :backdrop-style
                       :on-click $ fn (e d!)
                         fn-type $ Fn respo.schema/RespoEvent
-                          Fn *dispatch-op $ -> Unit
+                          Fn *dispatch-op (-> Unit) (:features :io :state)
                           -> Unit
-                          :features :js-ffi
+                          :features :io :js-ffi :state
                         let
                             event $ :event e
                           if (js-present? event)
@@ -1206,9 +1218,9 @@
                             :style $ read-style options :confirm-style
                             :on-click $ fn (e d!)
                               fn-type $ Fn respo.schema/RespoEvent
-                                Fn *dispatch-op $ -> Unit
+                                Fn *dispatch-op (-> Unit) (:features :io :state)
                                 -> Unit
-                                :features :js-ffi
+                                :features :io :js-ffi :state
                               on-close! d!
                               on-read! (event-fields e) d!
                               , &unit
@@ -1221,11 +1233,13 @@
               , show? on-read! on-close!
           :schema $ quote $ Fn Options Bool
             Fn (Map Tag schema/EventDataValue)
-              Fn *dispatch-op $ -> Unit
+              Fn *dispatch-op (-> Unit) (:features :io :state)
               -> Unit
+              :features :io :state
             Fn
-              Fn *dispatch-op $ -> Unit
+              Fn *dispatch-op (-> Unit) (:features :io :state)
               -> Unit
+              :features :io :state
             -> respo.schema/Component
             :generics Options
             :features :js-ffi
@@ -1271,11 +1285,13 @@
               , show? on-confirm! on-close!
           :schema $ quote $ Fn Options Bool
             Fn (Map Tag schema/EventDataValue)
-              Fn *dispatch-op $ -> Unit
+              Fn *dispatch-op (-> Unit) (:features :io :state)
               -> Unit
+              :features :io :state
             Fn
-              Fn *dispatch-op $ -> Unit
+              Fn *dispatch-op (-> Unit) (:features :io :state)
               -> Unit
+              :features :io :state
             -> respo.schema/Component
             :generics Options
             :features :js-ffi
@@ -1297,9 +1313,9 @@
                       :style $ read-style options :backdrop-style
                       :on-click $ fn (e d!)
                         fn-type $ Fn respo.schema/RespoEvent
-                          Fn *dispatch-op $ -> Unit
+                          Fn *dispatch-op (-> Unit) (:features :io :state)
                           -> Unit
-                          :features :js-ffi
+                          :features :io :js-ffi :state
                         let
                             event $ :event e
                           if (js-present? event)
@@ -1339,8 +1355,9 @@
               , show? on-close
           :schema $ quote $ Fn Options Bool
             Fn
-              Fn *dispatch-op $ -> Unit
+              Fn *dispatch-op (-> Unit) (:features :io :state)
               -> Unit
+              :features :io :state
             -> respo.schema/Component
             :generics Options
             :features :js-ffi
@@ -1351,14 +1368,16 @@
                 :style $ {} $ :position :absolute
                 :on-keydown $ fn (e d!)
                   fn-type $ Fn respo.schema/RespoEvent
-                    Fn *dispatch-op $ -> Unit
+                    Fn *dispatch-op (-> Unit) (:features :io :state)
                     -> Unit
+                    :features :io :state
                   on-close! d!
           :examples $ []
           :schema $ quote $ Fn Bool
             Fn
-              Fn *dispatch-op $ -> Unit
+              Fn *dispatch-op (-> Unit) (:features :io :state)
               -> Unit
+              :features :io :state
             -> respo.schema/Component
         'comp-modal $ %{} 'CodeEntry
           :doc "||Modal component. Renders a modal dialog with custom content via :render function in options."
@@ -1377,9 +1396,9 @@
                       :style $ read-style options :backdrop-style
                       :on-click $ fn (e d!)
                         fn-type $ Fn respo.schema/RespoEvent
-                          Fn *dispatch-op $ -> Unit
+                          Fn *dispatch-op (-> Unit) (:features :io :state)
                           -> Unit
-                          :features :js-ffi
+                          :features :io :js-ffi :state
                         let
                             event $ :event e
                           if (js-present? event)
@@ -1421,8 +1440,9 @@
               , show? on-close
           :schema $ quote $ Fn Options Bool
             Fn
-              Fn *dispatch-op $ -> Unit
+              Fn *dispatch-op (-> Unit) (:features :io :state)
               -> Unit
+              :features :io :state
             -> respo.schema/Component
             :generics Options
             :features :js-ffi
@@ -1437,9 +1457,9 @@
                     :style $ read-style options :backdrop-style
                     :on-click $ fn (e d!)
                       fn-type $ Fn respo.schema/RespoEvent
-                        Fn *dispatch-op $ -> Unit
+                        Fn *dispatch-op (-> Unit) (:features :io :state)
                         -> Unit
-                        :features :js-ffi
+                        :features :io :js-ffi :state
                       let
                           event $ :event e
                         if (js-present? event)
@@ -1466,8 +1486,9 @@
                             span $ {} (:inner-text |Clear) (:class-name style-clear)
                               :on-click $ fn (e d!)
                                 fn-type $ Fn respo.schema/RespoEvent
-                                  Fn *dispatch-op $ -> Unit
+                                  Fn *dispatch-op (-> Unit) (:features :io :state)
                                   -> Unit
+                                  :features :io :state
                                 on-select!
                                   assert-type nil $ JsNullish schema/MenuItem
                                   , d!
@@ -1484,8 +1505,9 @@
                                 {} (:class-name style-menu-item)
                                   :on-click $ fn (e d!)
                                     fn-type $ Fn respo.schema/RespoEvent
-                                      Fn *dispatch-op $ -> Unit
+                                      Fn *dispatch-op (-> Unit) (:features :io :state)
                                       -> Unit
+                                      :features :io :state
                                     on-select!
                                       assert-type item $ JsNullish schema/MenuItem
                                       , d!
@@ -1507,11 +1529,13 @@
                     _ &unit
           :schema $ quote $ Fn Options Bool
             Fn
-              Fn *dispatch-op $ -> Unit
+              Fn *dispatch-op (-> Unit) (:features :io :state)
               -> Unit
+              :features :io :state
             Fn (JsNullish schema/MenuItem)
-              Fn *dispatch-op $ -> Unit
+              Fn *dispatch-op (-> Unit) (:features :io :state)
               -> Unit
+              :features :io :state
             -> respo.schema/Component
             :generics Options
             :features :js-ffi
@@ -1528,9 +1552,11 @@
             Fn String
               Fn *dispatch-op (-> Unit) (:features :io :state)
               -> R
+              :features :io :state
             Fn
               Fn *dispatch-op (-> Unit) (:features :io :state)
               -> Unit
+              :features :io :state
             -> respo.schema/Component
             :generics State Options R
             :features :io :js-ffi :state
@@ -1541,9 +1567,11 @@
             Fn String
               Fn *dispatch-op (-> Unit) (:features :io :state)
               -> R
+              :features :io :state
             Fn
               Fn *dispatch-op (-> Unit) (:features :io :state)
               -> Unit
+              :features :io :state
             Fn (List respo.schema/CoordKey) (Map respo.schema/CoordKey schema/StateValue)
               Fn *dispatch-op (-> Unit) (:features :io :state)
               -> Unit
@@ -1891,8 +1919,9 @@
           :examples $ []
           :schema $ quote $ Fn Options State
             Fn
-              Fn *dispatch-op $ -> Unit
+              Fn *dispatch-op (-> Unit) (:features :io :state)
               -> Unit
+              :features :io :state
             -> respo.schema/Component
             :generics Options State
             :features :js-ffi
@@ -2101,9 +2130,11 @@
             Fn String
               Fn *dispatch-op (-> Unit) (:features :io :state)
               -> R
+              :features :io :state
             Fn
               Fn *dispatch-op (-> Unit) (:features :io :state)
               -> Unit
+              :features :io :state
             Fn (List respo.schema/CoordKey) (Map respo.schema/CoordKey schema/StateValue)
               Fn *dispatch-op (-> Unit) (:features :io :state)
               -> Unit
@@ -2262,11 +2293,13 @@
           :examples $ []
           :schema $ quote $ Fn Options
             Fn (Map Tag schema/EventDataValue)
-              Fn *dispatch-op $ -> Unit
+              Fn *dispatch-op (-> Unit) (:features :io :state)
               -> Unit
+              :features :io :state
             -> $ Fn (Map Tag schema/EventDataValue)
-              Fn *dispatch-op $ -> Unit
+              Fn *dispatch-op (-> Unit) (:features :io :state)
               -> Unit
+              :features :io :state
             :generics Options
             :open :decode
         'read-prompt-event $ %{} 'CodeEntry (:doc |)
@@ -2417,26 +2450,29 @@
           :examples $ []
           :schema $ quote $ Fn Options
             Fn
-              Fn *dispatch-op $ -> Unit
+              Fn *dispatch-op (-> Unit) (:features :io :state)
               -> Unit
+              :features :io :state
             -> respo.schema/NodeValue
             :generics Options
             :open :decode
         'show-modal! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn show-modal! (self d!)
             fn-type $ Fn ModalPluginState
-              Fn *dispatch-op $ -> R
+              Fn *dispatch-op (-> R) (:features :io :state)
               -> R
               :generics R
+              :features :io :state
               :open :decode
             match self $
               :plugin node cursor state
               d! $ make-states-op cursor $ modal-updated-state state true
           :examples $ []
           :schema $ quote $ Fn ModalPluginState
-            Fn *dispatch-op $ -> R
+            Fn *dispatch-op (-> R) (:features :io :state)
             -> R
             :generics R
+            :features :io :state
             :open :decode
         'store-prompt-task! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn store-prompt-task! (cursor task)
@@ -2556,7 +2592,7 @@
               button
                 {} $ :on-click $ fn (e d!) (.show alert-plugin d! None)
                 <> |Show
-          :schema $ quote $ Fn State Options (-> AlertPluginState) (:generics State Options) (:features :js-ffi) (:open :decode)
+          :schema $ quote $ Fn State Options (-> AlertPluginState) (:generics State Options) (:features :io :js-ffi :state) (:open :decode)
         'use-alert-with $ %{} 'CodeEntry
           :doc "||Alert dialog hook. Shows a simple message box. Returns a plugin object with .show method to display the alert."
           :code $ quote $ defn use-alert-with (states raw-options state-op)
@@ -2584,7 +2620,7 @@
             Fn (List respo.schema/CoordKey) (Map respo.schema/CoordKey schema/StateValue) (-> *dispatch-op)
             -> TypedAlertPluginState
             :generics State Options
-            :features :js-ffi
+            :features :io :js-ffi :state
             :open :decode
         'use-confirm $ %{} 'CodeEntry
           :doc "|Build a Confirm plugin from Respo states and options. Call (.show plugin dispatch! (fn () ...)) with the ordinary single-Enum dispatcher; the success task is zero-argument. Rendering does not invoke the success task. Closing clears it. The old two-argument cursor/data dispatcher is not supported."
@@ -2676,7 +2712,7 @@
               button
                 {} $ :on-click $ fn (e d!) (.show drawer-plugin d!)
                 <> "|Open Drawer"
-          :schema $ quote $ Fn State Options (-> DrawerPluginState) (:generics State Options) (:features :js-ffi) (:open :decode)
+          :schema $ quote $ Fn State Options (-> DrawerPluginState) (:generics State Options) (:features :io :js-ffi :state) (:open :decode)
         'use-drawer-with $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn use-drawer-with (states options state-op)
             let
@@ -2713,7 +2749,7 @@
               button
                 {} $ :on-click $ fn (e d!) (.show modal-plugin d!)
                 <> |Open
-          :schema $ quote $ Fn State Options (-> ModalPluginState) (:generics State Options) (:features :js-ffi) (:open :decode)
+          :schema $ quote $ Fn State Options (-> ModalPluginState) (:generics State Options) (:features :io :js-ffi :state) (:open :decode)
         'use-modal-menu $ %{} 'CodeEntry
           :doc "|Modal menu hook. Shows a modal dialog with a list of options defined via `:items` (normalized to `respo-alerts.schema/MenuItem`). Handles selection and title-bar Clear via `:on-result` `(fn (result d!) ...)`, where `result` is `JsNullish respo-alerts.schema/MenuItem` (`MenuItem :item value display` on item click, `nil` on Clear); the menu closes after `:on-result` runs."
           :code $ quote $ defn use-modal-menu (states options)
@@ -2740,7 +2776,7 @@
               button
                 {} $ :on-click $ fn (e d!) (.show menu-plugin d!)
                 <> |Menu
-          :schema $ quote $ Fn State Options (-> ModalMenuPluginState) (:generics State Options) (:features :js-ffi) (:open :decode)
+          :schema $ quote $ Fn State Options (-> ModalMenuPluginState) (:generics State Options) (:features :io :js-ffi :state) (:open :decode)
         'use-modal-menu-with $ %{} 'CodeEntry
           :doc "|Typed `dispatch-op` variant of `use-modal-menu`. Accepts `(cursor state) -> *dispatch-op` as the third argument to construct app-owned state updates. Uses the same `:on-result` contract as `use-modal-menu`: `JsNullish respo-alerts.schema/MenuItem` (`MenuItem :item value display` for normal items, `nil` when clicking the title-bar Clear button)."
           :code $ quote $ defn use-modal-menu-with (states options state-op)
@@ -2759,7 +2795,7 @@
             Fn (List respo.schema/CoordKey) (Map respo.schema/CoordKey schema/StateValue) (-> *dispatch-op)
             -> TypedModalMenuState
             :generics State Options
-            :features :js-ffi
+            :features :io :js-ffi :state
             :open :decode
         'use-modal-with $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn use-modal-with (states options state-op)
@@ -2775,7 +2811,7 @@
             Fn (List respo.schema/CoordKey) (Map respo.schema/CoordKey schema/StateValue) (-> *dispatch-op)
             -> TypedModalPluginState
             :generics State Options
-            :features :js-ffi
+            :features :io :js-ffi :state
             :open :decode
         'use-prompt $ %{} 'CodeEntry
           :doc "||Prompt dialog hook. Shows a dialog with text input. Returns a plugin object, call .show with a callback function to receive user input text."
@@ -3014,8 +3050,9 @@
           :code $ quote $ defunion OptionValue respo-alerts.schema/FieldValue
             Fn
               Fn
-                Fn *dispatch-op $ -> Unit
+                Fn *dispatch-op (-> Unit) (:features :io :state)
                 -> Unit
+                :features :io :state
               -> respo.schema/NodeValue
           :examples $ []
         'StateValue $ %{} 'CodeEntry (:doc |)
