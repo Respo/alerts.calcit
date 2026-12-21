@@ -5,7 +5,7 @@ import { copyFile, mkdir, mkdtemp, readFile, rm, symlink } from 'node:fs/promise
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import * as c from '../js-out/calcit.core.mjs';
-import { comp_prompt_modal, comp_prompt_modal_with, comp_modal_menu, comp_confirm_modal, comp_modal, comp_drawer, comp_alert_modal, use_alert_with, use_modal_with, use_drawer_with, _PCT_typed_drawer_actions, read_state_cursor, read_prompt_event, legacy_truthy_$q_ } from '../js-out/respo-alerts.core.mjs';
+import { comp_prompt_modal, comp_prompt_modal_with, comp_modal_menu, comp_confirm_modal, comp_modal, comp_drawer, comp_alert_modal, use_alert_with, use_modal_with, use_modal_menu_with, use_drawer_with, _PCT_typed_drawer_actions, read_state_cursor, read_prompt_event, legacy_truthy_$q_ } from '../js-out/respo-alerts.core.mjs';
 import { comp_trigger } from '../js-out/respo-alerts.trigger.mjs';
 import { make_string } from '../js-out/respo.render.html.mjs';
 import { RespoEvent } from '../js-out/respo.schema.mjs';
@@ -511,4 +511,57 @@ test('typed alert uses the caller operation for both close and default read', ()
     assert.equal(op.payload.get(c.newTag('show?')), false);
     assert.equal(op.payload.get(c.newTag('legacy')), 'keep');
   }
+});
+
+test('typed modal menu handles selection, Clear (nil), close dispatch, invalid :on-result, and error propagation (#94)', () => {
+  const findClick = (node, text) => {
+    if (node === null || typeof node !== 'object') return null;
+    if (node.__struct === 'respo.schema/Element') {
+      const markup = make_string(node);
+      if (markup.includes(text) && !markup.includes('<div', 1)) {
+        if (node.event?.has?.(c.newTag('click'))) return node;
+      }
+    }
+    if (Array.isArray(node)) {
+      for (const child of node) {
+        const found = findClick(child, text);
+        if (found !== null) return found;
+      }
+      return null;
+    }
+    for (const key of ['tree', 'fields', 'children', 'node']) {
+      if (node[key] !== undefined && node[key] !== null) {
+        const found = findClick(node[key], text);
+        if (found !== null) return found;
+      }
+    }
+    return null;
+  };
+  const initial = c.parse_cirru_edn('{} (:cursor $ [] :menu |branch 1) (:data $ {} (:show? true) (:legacy |keep))');
+  const results = [];
+  const updates = [];
+  const dispatch = (op) => updates.push(op);
+  const items = c.parse_cirru_edn('[] (:: :item |main |Main) ({} (:value :dev) (:display |Dev))');
+  const opts = c._$n__$M_(
+    c.newTag('title'), 'Branch',
+    c.newTag('items'), items,
+    c.newTag('on-result'), (result, d) => { results.push([result === null ? null : c.to_js_data(result), d === dispatch]); },
+  );
+  const plugin = use_modal_menu_with(initial, opts, (cursor, payload) => ({ cursor, payload }));
+  const tree = plugin.fields[0];
+  eventHandler(findClick(tree, '>Main<'))({}, dispatch);
+  eventHandler(findClick(tree, '>Dev<'))({}, dispatch);
+  eventHandler(findClick(tree, '>Clear<'))({}, dispatch);
+  assert.deepEqual(results, [[['item', 'main', 'Main'], true], [['item', 'dev', 'Dev'], true], [null, true]]);
+  assert.equal(updates.length, 3);
+  for (const op of updates) {
+    assert.ok(c._$e_(op.cursor, c.parse_cirru_edn('[] :menu |branch 1')));
+    assert.equal(op.payload.get(c.newTag('show?')), false);
+    assert.equal(op.payload.get(c.newTag('legacy')), 'keep');
+  }
+  const missingResultOpts = c._$n__$M_(c.newTag('title'), 'Branch', c.newTag('items'), items);
+  const missingPlugin = use_modal_menu_with(initial, missingResultOpts, (cursor, payload) => ({ cursor, payload }));
+  assert.throws(() => eventHandler(findClick(missingPlugin.fields[0], '>Clear<'))({}, dispatch), /:on-result to be a function/);
+  const throwingComponent = comp_modal_menu(missingResultOpts, true, () => {}, () => { throw new Error('boom-select'); });
+  assert.throws(() => eventHandler(findClick(throwingComponent, '>Main<'))({}, dispatch), /boom-select/);
 });

@@ -1427,7 +1427,7 @@
             :generics Options
             :features :js-ffi
         'comp-modal-menu $ %{} 'CodeEntry
-          :doc "||Modal menu component. Shows a modal dialog with a list of selectable items. Define items via :items in options."
+          :doc "|Modal menu component. Shows a modal dialog with a list of selectable items defined via `:items` (either `respo-alerts.schema/MenuItem` or Maps `{:value v :display d}` normalized to `MenuItem :item`). `on-select!` receives `(result d!)` where `result` is `JsNullish respo-alerts.schema/MenuItem`: clicking a normal item passes `MenuItem :item value display`, whereas clicking the title-bar `Clear` button passes `nil`."
           :code $ quote $ defcomp comp-modal-menu (options show? on-close! on-select!)
             create-list-element :div ({})
               if show?
@@ -1500,7 +1500,11 @@
             comp-modal-menu
               {} (:title |Choose)
                 :items $ [] (:: :item |a |A) (:: :item |b |B)
-              , show? on-close! on-select!
+              , show? on-close! $ fn (result d!)
+                if (js-nullish? result) (println |cleared)
+                  match result
+                    (:item value display) (println |selected: value display)
+                    _ &unit
           :schema $ quote $ Fn Options Bool
             Fn
               Fn *dispatch-op $ -> Unit
@@ -2711,7 +2715,7 @@
                 <> |Open
           :schema $ quote $ Fn State Options (-> ModalPluginState) (:generics State Options) (:features :js-ffi) (:open :decode)
         'use-modal-menu $ %{} 'CodeEntry
-          :doc "||Modal menu hook. Shows a modal dialog with a list of options. Define options via :items and handle selection via :on-result in options."
+          :doc "|Modal menu hook. Shows a modal dialog with a list of options defined via `:items` (normalized to `respo-alerts.schema/MenuItem`). Handles selection and title-bar Clear via `:on-result` `(fn (result d!) ...)`, where `result` is `JsNullish respo-alerts.schema/MenuItem` (`MenuItem :item value display` on item click, `nil` on Clear); the menu closes after `:on-result` runs."
           :code $ quote $ defn use-modal-menu (states options)
             let
                 cursor $ read-state-cursor states
@@ -2728,12 +2732,17 @@
                 menu-plugin $ use-modal-menu (>> states :menu)
                   {} (:title "|选择")
                     :items $ [] (:: :item |a |A) (:: :item |b |B)
-                    :on-result $ fn (result d!) (println |selected: result)
+                    :on-result $ fn (result d!)
+                      if (js-nullish? result) (println |cleared)
+                        match result
+                          (:item value display) (println |selected: value display)
+                          _ &unit
               button
                 {} $ :on-click $ fn (e d!) (.show menu-plugin d!)
                 <> |Menu
           :schema $ quote $ Fn State Options (-> ModalMenuPluginState) (:generics State Options) (:features :js-ffi) (:open :decode)
-        'use-modal-menu-with $ %{} 'CodeEntry (:doc |)
+        'use-modal-menu-with $ %{} 'CodeEntry
+          :doc "|Typed `dispatch-op` variant of `use-modal-menu`. Accepts `(cursor state) -> *dispatch-op` as the third argument to construct app-owned state updates. Uses the same `:on-result` contract as `use-modal-menu`: `JsNullish respo-alerts.schema/MenuItem` (`MenuItem :item value display` for normal items, `nil` when clicking the title-bar Clear button)."
           :code $ quote $ defn use-modal-menu-with (states options state-op)
             let
                 cursor $ read-state-cursor states
