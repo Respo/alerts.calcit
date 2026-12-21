@@ -2,8 +2,12 @@
 {}
   :about "|Machine-generated snapshot. Do not edit directly — changes will be overwritten. Use `calcit query` to inspect and `calcit edit`/`calcit tree` to modify. Run `calcit docs agents --contract` before mutations; use `--full` for first orientation or changed contract digest. Manual edits must follow format and schema conventions, then run `calcit edit format`."
   :package |respo-alerts
-  :entries $ {} $ :default
-    {} (:description |) (:init-fn 'respo-alerts.main/main!) (:mode :js) (:reload-fn 'respo-alerts.main/reload!) (:target :browser)
+  :entries $ {}
+    :default $ {} (:description "|Library entry without dev-only Reel dependency") (:init-fn 'respo-alerts.core/library-smoke!) (:mode :js) (:reload-fn 'respo-alerts.core/library-smoke!) (:target :browser)
+      :feature-policy $ {}
+      :modules $ [] |respo.calcit/ |respo-ui.calcit/ |js-ffi/
+      :type-slots $ {} $ :dispatch-op 'respo-alerts.schema/Op
+    :demo $ {} (:description "|Demo application with Reel devtools") (:init-fn 'respo-alerts.main/main!) (:mode :js) (:reload-fn 'respo-alerts.main/reload!) (:target :browser)
       :feature-policy $ {}
       :modules $ [] |respo.calcit/ |respo-ui.calcit/ |reel.calcit/ |js-ffi/
       :type-slots $ {} $ :dispatch-op 'respo-alerts.schema/Op
@@ -1767,6 +1771,22 @@
               assert= true $ legacy-truthy? true
               assert= true $ legacy-truthy? 0
               assert= true $ legacy-truthy? |
+            :tags $ #{} :unit
+        'library-smoke! $ %{} 'CodeEntry
+          :doc "|Minimal library smoke entry without dev-only Reel dependency."
+          :code $ quote $ defn library-smoke! ()
+            let
+                opts $ as-options-map $ {}
+              comp-alert-modal opts false
+                fn (e d!) &unit
+                fn (d!) &unit
+              comp-modal opts false $ fn (d!) &unit
+              comp-drawer opts false $ fn (d!) &unit
+              , &unit
+          :examples $ []
+          :schema $ quote $ Fn (-> Unit)
+          :tests $ [] $ %{} 'TestEntry (:name |runs-without-reel)
+            :code $ quote $ assert= &unit (library-smoke!)
             :tags $ #{} :unit
         'make-states-op $ %{} 'CodeEntry
           :doc "|Construct a :states dispatch operation compatible with the host :dispatch-op type slot for default alert plugins. Prefer use-*-with when passing an explicit app Op constructor."

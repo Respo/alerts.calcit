@@ -58,7 +58,7 @@ test('canonical attached tests replay on native and generated JavaScript', async
       stdio: ['ignore', 'pipe', 'pipe'] });
   const canonical = resolve('calcit.cirru');
   const before = await readFile(canonical);
-  const selected = JSON.parse(invoke(canonical, 'test', '--list', '--require-match', '--format', 'json'));
+  const selected = JSON.parse(invoke(canonical, '--entry', 'demo', 'test', '--list', '--require-match', '--format', 'json'));
   assert.ok(selected.tests.length > 0, 'attached replay must not silently select zero tests');
   await mkdir('.calcit', { recursive: true });
   const directory = await mkdtemp(resolve('.calcit/alerts-attached-'));
@@ -71,7 +71,7 @@ test('canonical attached tests replay on native and generated JavaScript', async
     await symlink(resolve('node_modules'), join(directory, 'node_modules'), 'dir');
     invoke(snapshot, 'docs', 'agents', '--contract');
     // The app defaults to JS; native replay must not rewrite its ordinary js-out graph.
-    const operations = [['config', 'set', 'mode', 'native']];
+    const operations = [['config', 'set', '--entry', 'demo', 'mode', 'native']];
     const calls = [];
     const features = new Set();
     for (const [index, item] of selected.tests.entries()) {
@@ -114,7 +114,7 @@ test('canonical attached tests replay on native and generated JavaScript', async
     const args = ['edit', 'transaction', '--code', JSON.stringify(operations)];
     const preview = JSON.parse(invoke(snapshot, ...args, '--dry-run', '--format', 'json'));
     invoke(snapshot, ...args, '--expect-revision', preview.scoped_revision, '--format', 'edn');
-    const roots = ['--init-fn', entry, '--reload-fn', entry];
+    const roots = ['--entry', 'demo', '--init-fn', entry, '--reload-fn', entry];
     invoke(snapshot, ...roots);
     const output = join(directory, 'js');
     invoke(snapshot, ...roots, '--emit-path', output, 'js');
@@ -479,6 +479,26 @@ test('typed prompt preserves input, validation and submit dispatch', () => {
   assert.equal(updates.at(-1).payload.size, 0);
 });
 
+
+test('library default entry loads without dev-only Reel dependency (#157)', async () => {
+  await mkdir('.calcit', { recursive: true });
+  const consumer = await mkdtemp(resolve('.calcit/alerts-no-reel-'));
+  const modulesDir = join(consumer, '.calcit', 'modules');
+  try {
+    await mkdir(modulesDir, { recursive: true });
+    for (const mod of ['respo.calcit', 'respo-ui.calcit', 'respo-router.calcit', 'js-ffi']) {
+      await symlink(resolve('.calcit/modules', mod), join(modulesDir, mod), 'dir');
+    }
+    await symlink(resolve('.'), join(modulesDir, 'alerts.calcit'), 'dir');
+    const calcitBin = process.env.CALCIT_BIN ?? 'calcit';
+    execFileSync(calcitBin, ['eval', '--dep', join(modulesDir, 'alerts.calcit') + '/', 'respo-alerts.core/library-smoke!'],
+      { cwd: consumer, encoding: 'utf8', timeout: 60000, stdio: ['ignore', 'pipe', 'pipe'] });
+    execFileSync(calcitBin, [resolve('calcit.cirru'), '--check-only'],
+      { cwd: consumer, encoding: 'utf8', timeout: 60000, stdio: ['ignore', 'pipe', 'pipe'] });
+  } finally {
+    await rm(consumer, { recursive: true, force: true });
+  }
+});
 
 test('typed alert uses the caller operation for both close and default read', () => {
   const states = c.parse_cirru_edn('{} (:cursor $ [] :alert |mixed 2) (:data $ {} (:show? true) (:text |hello) (:legacy |keep))');
