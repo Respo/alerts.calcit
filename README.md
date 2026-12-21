@@ -376,6 +376,12 @@ let
 
 #### `use-modal-menu`
 
+`comp-modal-menu` / `use-modal-menu` / `use-modal-menu-with` 的选择回调合同为 `Fn (JsNullish respo-alerts.schema/MenuItem) (Fn *dispatch-op (-> Unit)) (-> Unit)`：
+
+- 点击普通菜单项时，第一参数为 `respo-alerts.schema/MenuItem`（`MenuItem :item value display`；传入的 `{:value v :display d}` Map 条目会自动归一化为 `MenuItem :item`）。
+- 当选项提供 `:title` 时，标题栏会渲染 `Clear` 按钮；点击 `Clear` 时第一参数为 `nil`（由应用自行决定清除或仅关闭菜单的业务含义）。
+- `use-modal-menu` 在调用 `:on-result` 后会自动关闭菜单；若 `:on-result` 缺失或不是函数，会在点击时显式报错。具名 `dispatch-op` 应用可使用 `use-modal-menu-with`，传入 `(cursor state) -> app-op` 构造器。
+
 ```cirru.no-run
 ns app.main
   :require
@@ -395,7 +401,11 @@ let
         :: :item |a |A
         :: :item |b |B
       :on-result $ fn (result dispatch!)
-        println "|got result" result
+        if (js-nullish? result)
+          println "|cleared"
+          match result
+            (:item value display) (println "|got result" value display)
+            _ &unit
     on-click $ fn (e dispatch!)
       .show demo-modal-menu dispatch!
   .render demo-modal-menu
