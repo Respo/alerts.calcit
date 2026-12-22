@@ -4,17 +4,15 @@
   :package |respo-alerts
   :entries $ {}
     :default $ {} (:description "|Library entry without dev-only Reel dependency") (:init-fn 'respo-alerts.core/library-smoke!) (:mode :js) (:reload-fn 'respo-alerts.core/library-smoke!) (:target :browser)
-      :feature-policy $ {}
       :modules $ [] |respo.calcit/ |respo-ui.calcit/ |js-ffi/
       :type-slots $ {} $ :dispatch-op 'respo-alerts.schema/Op
     :demo $ {} (:description "|Demo application with Reel devtools") (:init-fn 'respo-alerts.main/main!) (:mode :js) (:reload-fn 'respo-alerts.main/reload!) (:target :browser)
-      :feature-policy $ {}
       :modules $ [] |respo.calcit/ |respo-ui.calcit/ |reel.calcit/ |js-ffi/
       :type-slots $ {} $ :dispatch-op 'respo-alerts.schema/Op
   :files $ {}
     'respo-alerts.comp.container $ %{} 'FileEntry
       :defs $ {}
-        'comp-container $ %{} 'CodeEntry (:doc |)
+        'comp-container $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-container (reel on-control)
             let
                 store $ :store reel
@@ -41,14 +39,13 @@
                 if dev?
                   Some $ comp-typed-reel (>> states :reel) reel ({}) on-control
                   , None
-          :examples $ []
           :schema $ quote $ Fn
             reel.typed/State respo-alerts.schema/Op $ Map respo.schema/CoordKey respo-alerts.schema/StateValue
             Fn reel.typed/Control (-> Unit) (:features :io :js-ffi :state)
             -> respo.schema/Component
             :features :io :js-ffi :state
             :open :decode
-        'comp-controlled-modals $ %{} 'CodeEntry (:doc |)
+        'comp-controlled-modals $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-controlled-modals (states)
             let
                 demo-modal $ use-modal (>> states :modal)
@@ -95,9 +92,8 @@
                   .render demo-modal
                   .render demo-modal-menu
                   .render demo-drawer
-          :examples $ []
           :schema $ quote $ Fn respo.schema/States (-> respo.schema/Component) (:features :io :js-ffi :state) (:open :decode)
-        'comp-demo-trigger $ %{} 'CodeEntry (:doc |)
+        'comp-demo-trigger $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-demo-trigger (states)
             let
                 cursor $ read-field-or states :cursor $ []
@@ -113,9 +109,8 @@
                           decode-map-as cursor $ List respo.schema/CoordKey
                           &map:assoc state :visible? $ not $ read-bool state :visible? false
                     {}
-          :examples $ []
           :schema $ quote $ Fn respo.schema/States (-> respo.schema/Component) (:open :decode)
-        'comp-hooks-usages $ %{} 'CodeEntry (:doc |)
+        'comp-hooks-usages $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-hooks-usages (states)
             let
                 alert-plugin $ use-alert (>> states :alert)
@@ -205,60 +200,78 @@
                 .render prompt-multilines-plugin
                 .render prompt-validation-plugin
                 .render alert-text-plugin
-          :examples $ []
           :schema $ quote $ Fn respo.schema/States (-> respo.schema/Component) (:features :io :js-ffi :state) (:open :decode)
-        'style-logo $ %{} 'CodeEntry (:doc |)
+        'style-logo $ %{} 'CodeEntry
           :code $ quote $ defstyle style-logo
             {} $ |& $ {} (:width 120)
-          :examples $ []
           :schema $ quote String
-        'validate-cirru-source $ %{} 'CodeEntry (:doc |)
+        'validate-cirru-source $ %{} 'CodeEntry
           :code $ quote $ defn validate-cirru-source (source)
             match (try-parse-cirru-list source)
               (:ok forms)
                 if (empty? forms) "|Expected at least one Cirru form" |
               (:err error) error
-          :examples $ []
           :schema $ quote $ Fn String (-> String)
           :tests $ [] $ %{} 'TestEntry (:name |rejects-empty-and-invalid-parse-results)
             :code $ quote $ do
               assert= | $ validate-cirru-source |a
               assert= false $ blank? $ validate-cirru-source (char-from-code 40)
               assert= false $ blank? $ validate-cirru-source (char-from-code 34)
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns respo-alerts.comp.container
-          :require (respo-ui.core :as ui)
-            respo.css :refer $ defstyle
-            respo-ui.css :as css
-            respo.core :refer $ defcomp >> <> div button textarea span img a dispatch-fn
-            respo.comp.space :refer $ space-x space-y
-            reel.comp.reel :refer $ comp-typed-reel
-            respo-alerts.config :refer $ dev?
-            respo-alerts.core :refer $ comp-modal comp-modal-menu use-alert use-confirm use-prompt use-modal use-modal-menu use-drawer as-state-map
-            respo.comp.inspect :refer $ comp-inspect
-            respo-alerts.style :as style
-            |@calcit/std :refer $ rand_int
-            respo-alerts.trigger :refer $ comp-trigger
-            respo-alerts.util :refer $ read-field read-field-or read-bool join-classes
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns respo-alerts.comp.container $ :require (respo-ui.core :as ui)
+          respo.css :refer $ defstyle
+          respo-ui.css :as css
+          respo.core :refer $ defcomp >> <> div button textarea span img a dispatch-fn
+          respo.comp.space :refer $ space-x space-y
+          reel.comp.reel :refer $ comp-typed-reel
+          respo-alerts.config :refer $ dev?
+          respo-alerts.core :refer $ comp-modal comp-modal-menu use-alert use-confirm use-prompt use-modal use-modal-menu use-drawer as-state-map
+          respo.comp.inspect :refer $ comp-inspect
+          respo-alerts.style :as style
+          |@calcit/std :refer $ rand_int
+          respo-alerts.trigger :refer $ comp-trigger
+          respo-alerts.util :refer $ read-field read-field-or read-bool join-classes
     'respo-alerts.config $ %{} 'FileEntry
       :defs $ {}
-        'dev? $ %{} 'CodeEntry (:doc |)
+        'dev? $ %{} 'CodeEntry
           :code $ quote $ def dev?
             = |dev $
               get-env |mode
               , .unwrap-or |release
-          :examples $ []
           :schema $ quote Bool
-        'site $ %{} 'CodeEntry (:doc |)
+        'site $ %{} 'CodeEntry
           :code $ quote $ def site
             {} (:dev-ui |http://localhost:8100/main-fonts.css) (:release-ui |http://cdn.tiye.me/favored-fonts/main-fonts.css) (:cdn-url |http://cdn.tiye.me/calcit-workflow/) (:title |Alerts) (:icon |http://cdn.tiye.me/logo/respo.png) (:storage-key |respo-alerts)
-          :examples $ []
           :schema $ quote $ Map Tag String
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns respo-alerts.config
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns respo-alerts.config
     'respo-alerts.core $ %{} 'FileEntry
       :defs $ {}
-        '%alert-actions $ %{} 'CodeEntry (:doc |)
+        '*prompt-tasks $ %{} 'CodeEntry
+          :code $ quote $ defref *prompt-tasks ({})
+          :schema $ quote $ Ref
+            Map (List respo.schema/CoordKey)
+              Fn String (-> Unit) (:features :io :state)
+        'AlertActions $ %{} 'CodeEntry
+          :code $ quote $ deftrait AlertActions
+            .render $ Fn Self $ -> respo.schema/Component
+            .show $ Fn Self
+              Fn *dispatch-op (-> Unit) (:features :io :state)
+              Option String
+              -> Unit
+              :features :io :state
+            .close $ Fn Self
+              Fn *dispatch-op (-> Unit) (:features :io :state)
+              -> Unit
+              :features :io :state
+            .show? $ Fn Self $ -> Bool
+          :schema $ quote Trait
+        'AlertPluginState $ %{} 'CodeEntry
+          :code $ quote $ defenum AlertPluginState
+            :plugin respo.schema/Component (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue)
+            :impls AlertActions
+          :schema $ quote EnumDef
+        'AlertPluginState:AlertActions $ %{} 'CodeEntry
           :code $ quote $ defimpl AlertPluginState AlertActions
             .render $ fn (self)
               match self $
@@ -286,7 +299,6 @@
               match self $
                 :plugin node cursor state
                 modal-visible? state
-          :examples $ []
           :schema $ quote Impl
           :tests $ [] $ %{} 'TestEntry (:name |show-takes-optional-text)
             :code $ quote $ let
@@ -316,7 +328,33 @@
                     assert= None $ read-field received-state :text
                 _ $ assert= true false
             :tags $ #{} :regression :unit
-        '%confirm-actions $ %{} 'CodeEntry (:doc |)
+        'ConfirmActions $ %{} 'CodeEntry
+          :doc "|Confirm plugin: .show(plugin, dispatch!, next-task) and .show-with-text(plugin, dispatch!, text, next-task). dispatch! receives one Enum operation, including (:: :states cursor data), and returns Unit; next-task receives no arguments and returns Unit. Do not pass the retired (cursor,data) state callback. .close clears the pending task before dispatching closed state."
+          :code $ quote $ deftrait ConfirmActions
+            .render $ Fn Self $ -> respo.schema/Component
+            .show $ Fn Self
+              Fn *dispatch-op (-> Unit) (:features :io :state)
+              Fn $ -> Unit
+              -> Unit
+              :features :io :state
+            .show-with-text $ Fn Self
+              Fn *dispatch-op (-> Unit) (:features :io :state)
+              , String
+                Fn $ -> Unit
+                -> Unit
+                :features :io :state
+            .close $ Fn Self
+              Fn *dispatch-op (-> Unit) (:features :io :state)
+              -> Unit
+              :features :io :state
+            .show? $ Fn Self $ -> Bool
+          :schema $ quote Trait
+        'ConfirmPluginState $ %{} 'CodeEntry
+          :code $ quote $ defenum ConfirmPluginState
+            :plugin respo.schema/Component (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue)
+            :impls ConfirmActions
+          :schema $ quote EnumDef
+        'ConfirmPluginState:ConfirmActions $ %{} 'CodeEntry
           :code $ quote $ defimpl ConfirmPluginState ConfirmActions
             .render $ fn (self)
               match self $
@@ -362,7 +400,6 @@
               match self $
                 :plugin node cursor state
                 modal-visible? state
-          :examples $ []
           :schema $ quote Impl
           :tests $ [] $ %{} 'TestEntry (:name |single-dispatch-zero-argument-task-and-close)
             :code $ quote $ let
@@ -397,7 +434,25 @@
                 , &unit
               assert= None $ take-prompt-task! cursor
             :tags $ #{} :regression :unit
-        '%drawer-actions $ %{} 'CodeEntry (:doc |)
+        'DrawerActions $ %{} 'CodeEntry
+          :code $ quote $ deftrait DrawerActions
+            .render $ Fn Self $ -> respo.schema/Component
+            .show $ Fn Self
+              Fn *dispatch-op (-> Unit) (:features :io :state)
+              -> Unit
+              :features :io :state
+            .close $ Fn Self
+              Fn *dispatch-op (-> Unit) (:features :io :state)
+              -> Unit
+              :features :io :state
+            .show? $ Fn Self $ -> Bool
+          :schema $ quote Trait
+        'DrawerPluginState $ %{} 'CodeEntry
+          :code $ quote $ defenum DrawerPluginState
+            :plugin respo.schema/Component (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue)
+            :impls DrawerActions
+          :schema $ quote EnumDef
+        'DrawerPluginState:DrawerActions $ %{} 'CodeEntry
           :code $ quote $ defimpl DrawerPluginState DrawerActions
             .render $ fn (self)
               match self $
@@ -427,9 +482,77 @@
               match self $
                 :plugin node cursor state
                 modal-visible? state
-          :examples $ []
           :schema $ quote Impl
-        '%modal-actions $ %{} 'CodeEntry (:doc |)
+        'ModalActions $ %{} 'CodeEntry
+          :code $ quote $ deftrait ModalActions
+            .render $ Fn Self $ -> respo.schema/Component
+            .show $ Fn Self
+              Fn *dispatch-op (-> R) (:features :io :state)
+              -> R
+              :generics R
+              :features :io :state
+            .close $ Fn Self
+              Fn *dispatch-op (-> R) (:features :io :state)
+              -> R
+              :generics R
+              :features :io :state
+            .show? $ Fn Self $ -> Bool
+          :schema $ quote Trait
+        'ModalMenuActions $ %{} 'CodeEntry
+          :code $ quote $ deftrait ModalMenuActions
+            .render $ Fn Self $ -> respo.schema/Component
+            .show $ Fn Self
+              Fn *dispatch-op (-> Unit) (:features :io :state)
+              -> Unit
+              :features :io :state
+            .close $ Fn Self
+              Fn *dispatch-op (-> Unit) (:features :io :state)
+              -> Unit
+              :features :io :state
+            .show? $ Fn Self $ -> Bool
+          :schema $ quote Trait
+        'ModalMenuPluginState $ %{} 'CodeEntry
+          :code $ quote $ defenum ModalMenuPluginState
+            :plugin respo.schema/Component (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue)
+            :impls ModalMenuActions
+          :schema $ quote EnumDef
+        'ModalMenuPluginState:ModalMenuActions $ %{} 'CodeEntry
+          :code $ quote $ defimpl ModalMenuPluginState ModalMenuActions
+            .render $ fn (self)
+              match self $
+                :plugin node cursor state
+                , node
+            .show $ fn (self d!)
+              fn-type $ Fn ModalMenuPluginState
+                Fn *dispatch-op (-> Unit) (:features :io :state)
+                -> Unit
+                :features :io :state
+              match self $
+                :plugin node cursor state
+                do
+                  d! $ make-states-op cursor $ &map:assoc (as-state-map state) :show? true
+                  , &unit
+            .close $ fn (self d!)
+              fn-type $ Fn ModalMenuPluginState
+                Fn *dispatch-op (-> Unit) (:features :io :state)
+                -> Unit
+                :features :io :state
+              match self $
+                :plugin node cursor state
+                do
+                  d! $ make-states-op cursor $ &map:assoc (as-state-map state) :show? false
+                  , &unit
+            .show? $ fn (self)
+              match self $
+                :plugin node cursor state
+                modal-visible? state
+          :schema $ quote Impl
+        'ModalPluginState $ %{} 'CodeEntry
+          :code $ quote $ defenum ModalPluginState
+            :plugin respo.schema/Component (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue)
+            :impls ModalActions
+          :schema $ quote EnumDef
+        'ModalPluginState:ModalActions $ %{} 'CodeEntry
           :code $ quote $ defimpl ModalPluginState ModalActions
             .render $ fn (self)
               match self $
@@ -441,7 +564,6 @@
               match self $
                 :plugin node cursor state
                 modal-visible? state
-          :examples $ []
           :schema $ quote Impl
           :tests $ [] $ %{} 'TestEntry (:name |preserves-dispatch-return-and-visibility)
             :code $ quote $ let
@@ -475,39 +597,40 @@
               assert= &unit $ .show plugin unit-dispatch!
               assert= &unit $ .close plugin unit-dispatch!
             :tags $ #{} :regression :unit
-        '%modal-menu-actions $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defimpl ModalMenuPluginState ModalMenuActions
-            .render $ fn (self)
-              match self $
-                :plugin node cursor state
-                , node
-            .show $ fn (self d!)
-              fn-type $ Fn ModalMenuPluginState
-                Fn *dispatch-op (-> Unit) (:features :io :state)
-                -> Unit
-                :features :io :state
-              match self $
-                :plugin node cursor state
-                do
-                  d! $ make-states-op cursor $ &map:assoc (as-state-map state) :show? true
-                  , &unit
-            .close $ fn (self d!)
-              fn-type $ Fn ModalMenuPluginState
-                Fn *dispatch-op (-> Unit) (:features :io :state)
-                -> Unit
-                :features :io :state
-              match self $
-                :plugin node cursor state
-                do
-                  d! $ make-states-op cursor $ &map:assoc (as-state-map state) :show? false
-                  , &unit
-            .show? $ fn (self)
-              match self $
-                :plugin node cursor state
-                modal-visible? state
-          :examples $ []
-          :schema $ quote Impl
-        '%prompt-actions $ %{} 'CodeEntry (:doc |)
+        'PluginNodeCursorState $ %{} 'CodeEntry
+          :code $ quote $ defenum PluginNodeCursorState
+            :plugin respo.schema/Component (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue)
+          :schema $ quote EnumDef
+        'PromptActions $ %{} 'CodeEntry
+          :code $ quote $ deftrait PromptActions
+            .render $ Fn Self $ -> respo.schema/Component
+            .show $ Fn Self
+              Fn *dispatch-op (-> Unit) (:features :io :state)
+              Fn String (-> R) (:features :io :state)
+              -> Unit
+              :generics R
+              :features :io :state
+            .close $ Fn Self
+              Fn *dispatch-op (-> Unit) (:features :io :state)
+              -> Unit
+              :features :io :state
+            .show? $ Fn Self $ -> Bool
+          :schema $ quote Trait
+        'PromptBodyItem $ %{} 'CodeEntry
+          :code $ quote $ defunion PromptBodyItem respo.schema/Effect respo.schema/Element
+          :schema $ quote UnionDef
+        'PromptEvent $ %{} 'CodeEntry
+          :code $ quote $ defstruct PromptEvent (:text String) (:keycode Number) (:meta? Bool) (:ctrl? Bool)
+          :schema $ quote StructDef
+        'PromptKeyAction $ %{} 'CodeEntry
+          :code $ quote $ defenum PromptKeyAction (:submit) (:close) (:ignore)
+          :schema $ quote EnumDef
+        'PromptPluginNodeCursorState $ %{} 'CodeEntry
+          :code $ quote $ defenum PromptPluginNodeCursorState
+            :plugin respo.schema/Component (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue)
+            :impls PromptActions
+          :schema $ quote EnumDef
+        'PromptPluginNodeCursorState:PromptActions $ %{} 'CodeEntry
           :code $ quote $ defimpl PromptPluginNodeCursorState PromptActions
             .render $ fn (self)
               match self $
@@ -540,7 +663,6 @@
               match self $
                 :plugin node cursor state
                 modal-visible? state
-          :examples $ []
           :schema $ quote Impl
           :tests $ []
             %{} 'TestEntry (:name |stores-callback-across-render)
@@ -577,7 +699,13 @@
                 .close drawer dispatch!
                 assert= 6 $ .len @calls
               :tags $ #{} :regression :unit
-        '%typed-alert-actions $ %{} 'CodeEntry (:doc |)
+        'TypedAlertPluginState $ %{} 'CodeEntry
+          :code $ quote $ defenum TypedAlertPluginState
+            :plugin respo.schema/Component (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue)
+              Fn (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue) (-> *dispatch-op)
+            :impls AlertActions
+          :schema $ quote EnumDef
+        'TypedAlertPluginState:AlertActions $ %{} 'CodeEntry
           :code $ quote $ defimpl TypedAlertPluginState AlertActions
             .render $ fn (self)
               match self $
@@ -605,7 +733,6 @@
               match self $
                 :plugin node cursor state state-op
                 modal-visible? state
-          :examples $ []
           :schema $ quote Impl
           :tests $ [] $ %{} 'TestEntry (:name |typed-alert-dispatch)
             :code $ quote $ let
@@ -644,7 +771,13 @@
                     assert= (Some |keep) (read-field payload :legacy)
                 _ $ assert= true false
             :tags $ #{} :regression :unit
-        '%typed-confirm-actions $ %{} 'CodeEntry (:doc |)
+        'TypedConfirmPluginState $ %{} 'CodeEntry
+          :code $ quote $ defenum TypedConfirmPluginState
+            :plugin respo.schema/Component (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue)
+              Fn (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue) (-> *dispatch-op)
+            :impls ConfirmActions
+          :schema $ quote EnumDef
+        'TypedConfirmPluginState:ConfirmActions $ %{} 'CodeEntry
           :code $ quote $ defimpl TypedConfirmPluginState ConfirmActions
             .render $ fn (self)
               match self $
@@ -690,9 +823,14 @@
               match self $
                 :plugin node cursor state state-op
                 modal-visible? state
-          :examples $ []
           :schema $ quote Impl
-        '%typed-drawer-actions $ %{} 'CodeEntry (:doc |)
+        'TypedDrawerState $ %{} 'CodeEntry
+          :code $ quote $ defenum TypedDrawerState
+            :plugin respo.schema/Component (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue)
+              Fn (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue) (-> *dispatch-op)
+            :impls DrawerActions
+          :schema $ quote EnumDef
+        'TypedDrawerState:DrawerActions $ %{} 'CodeEntry
           :code $ quote $ defimpl TypedDrawerState DrawerActions
             .render $ fn (self)
               match self $
@@ -722,9 +860,51 @@
               match self $
                 :plugin node cursor state state-op
                 modal-visible? state
-          :examples $ []
           :schema $ quote Impl
-        '%typed-modal-actions $ %{} 'CodeEntry (:doc |)
+        'TypedModalMenuState $ %{} 'CodeEntry
+          :code $ quote $ defenum TypedModalMenuState
+            :plugin respo.schema/Component (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue)
+              Fn (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue) (-> *dispatch-op)
+            :impls ModalMenuActions
+          :schema $ quote EnumDef
+        'TypedModalMenuState:ModalMenuActions $ %{} 'CodeEntry
+          :code $ quote $ defimpl TypedModalMenuState ModalMenuActions
+            .render $ fn (self)
+              match self $
+                :plugin node cursor state state-op
+                , node
+            .show $ fn (self d!)
+              fn-type $ Fn TypedModalMenuState
+                Fn *dispatch-op (-> Unit) (:features :io :state)
+                -> Unit
+                :features :io :state
+              match self $
+                :plugin node cursor state state-op
+                do
+                  d! $ state-op cursor $ modal-updated-state state true
+                  , &unit
+            .close $ fn (self d!)
+              fn-type $ Fn TypedModalMenuState
+                Fn *dispatch-op (-> Unit) (:features :io :state)
+                -> Unit
+                :features :io :state
+              match self $
+                :plugin node cursor state state-op
+                do
+                  d! $ state-op cursor $ modal-updated-state state false
+                  , &unit
+            .show? $ fn (self)
+              match self $
+                :plugin node cursor state state-op
+                modal-visible? state
+          :schema $ quote Impl
+        'TypedModalPluginState $ %{} 'CodeEntry
+          :code $ quote $ defenum TypedModalPluginState
+            :plugin respo.schema/Component (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue)
+              Fn (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue) (-> *dispatch-op)
+            :impls ModalActions
+          :schema $ quote EnumDef
+        'TypedModalPluginState:ModalActions $ %{} 'CodeEntry
           :code $ quote $ defimpl TypedModalPluginState ModalActions
             .render $ fn (self)
               match self $
@@ -752,7 +932,6 @@
               match self $
                 :plugin node cursor state state-op
                 modal-visible? state
-          :examples $ []
           :schema $ quote Impl
           :tests $ [] $ %{} 'TestEntry (:name |preserves-return-and-extra-state)
             :code $ quote $ let
@@ -789,39 +968,13 @@
                     assert= (Some |keep) (read-field received-state :legacy)
                 _ $ assert= true false
             :tags $ #{} :regression :unit
-        '%typed-modal-menu-actions $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defimpl TypedModalMenuState ModalMenuActions
-            .render $ fn (self)
-              match self $
-                :plugin node cursor state state-op
-                , node
-            .show $ fn (self d!)
-              fn-type $ Fn TypedModalMenuState
-                Fn *dispatch-op (-> Unit) (:features :io :state)
-                -> Unit
-                :features :io :state
-              match self $
-                :plugin node cursor state state-op
-                do
-                  d! $ state-op cursor $ modal-updated-state state true
-                  , &unit
-            .close $ fn (self d!)
-              fn-type $ Fn TypedModalMenuState
-                Fn *dispatch-op (-> Unit) (:features :io :state)
-                -> Unit
-                :features :io :state
-              match self $
-                :plugin node cursor state state-op
-                do
-                  d! $ state-op cursor $ modal-updated-state state false
-                  , &unit
-            .show? $ fn (self)
-              match self $
-                :plugin node cursor state state-op
-                modal-visible? state
-          :examples $ []
-          :schema $ quote Impl
-        '%typed-prompt-actions $ %{} 'CodeEntry (:doc |)
+        'TypedPromptPluginState $ %{} 'CodeEntry
+          :code $ quote $ defenum TypedPromptPluginState
+            :plugin respo.schema/Component (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue)
+              Fn (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue) (-> *dispatch-op)
+            :impls PromptActions
+          :schema $ quote EnumDef
+        'TypedPromptPluginState:PromptActions $ %{} 'CodeEntry
           :code $ quote $ defimpl TypedPromptPluginState PromptActions
             .render $ fn (self)
               match self $
@@ -854,209 +1007,9 @@
               match self $
                 :plugin node cursor state state-op
                 modal-visible? state
-          :examples $ []
           :schema $ quote Impl
-        '*prompt-tasks $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defref *prompt-tasks ({})
-          :examples $ []
-          :schema $ quote $ Ref
-            Map (List respo.schema/CoordKey)
-              Fn String (-> Unit) (:features :io :state)
-        'AlertActions $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ deftrait AlertActions
-            .render $ Fn Self $ -> respo.schema/Component
-            .show $ Fn Self
-              Fn *dispatch-op (-> Unit) (:features :io :state)
-              Option String
-              -> Unit
-              :features :io :state
-            .close $ Fn Self
-              Fn *dispatch-op (-> Unit) (:features :io :state)
-              -> Unit
-              :features :io :state
-            .show? $ Fn Self $ -> Bool
-          :examples $ []
-          :schema $ quote Trait
-        'AlertPluginState $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defenum AlertPluginState
-            :plugin respo.schema/Component (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue)
-            :impls AlertActions
-          :examples $ []
-          :schema $ quote EnumDef
-        'ConfirmActions $ %{} 'CodeEntry
-          :doc "|Confirm plugin: .show(plugin, dispatch!, next-task) and .show-with-text(plugin, dispatch!, text, next-task). dispatch! receives one Enum operation, including (:: :states cursor data), and returns Unit; next-task receives no arguments and returns Unit. Do not pass the retired (cursor,data) state callback. .close clears the pending task before dispatching closed state."
-          :code $ quote $ deftrait ConfirmActions
-            .render $ Fn Self $ -> respo.schema/Component
-            .show $ Fn Self
-              Fn *dispatch-op (-> Unit) (:features :io :state)
-              Fn $ -> Unit
-              -> Unit
-              :features :io :state
-            .show-with-text $ Fn Self
-              Fn *dispatch-op (-> Unit) (:features :io :state)
-              , String
-                Fn $ -> Unit
-                -> Unit
-                :features :io :state
-            .close $ Fn Self
-              Fn *dispatch-op (-> Unit) (:features :io :state)
-              -> Unit
-              :features :io :state
-            .show? $ Fn Self $ -> Bool
-          :examples $ []
-          :schema $ quote Trait
-        'ConfirmPluginState $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defenum ConfirmPluginState
-            :plugin respo.schema/Component (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue)
-            :impls ConfirmActions
-          :examples $ []
-          :schema $ quote EnumDef
-        'DrawerActions $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ deftrait DrawerActions
-            .render $ Fn Self $ -> respo.schema/Component
-            .show $ Fn Self
-              Fn *dispatch-op (-> Unit) (:features :io :state)
-              -> Unit
-              :features :io :state
-            .close $ Fn Self
-              Fn *dispatch-op (-> Unit) (:features :io :state)
-              -> Unit
-              :features :io :state
-            .show? $ Fn Self $ -> Bool
-          :examples $ []
-          :schema $ quote Trait
-        'DrawerPluginState $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defenum DrawerPluginState
-            :plugin respo.schema/Component (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue)
-            :impls DrawerActions
-          :examples $ []
-          :schema $ quote EnumDef
-        'ModalActions $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ deftrait ModalActions
-            .render $ Fn Self $ -> respo.schema/Component
-            .show $ Fn Self
-              Fn *dispatch-op (-> R) (:features :io :state)
-              -> R
-              :generics R
-              :features :io :state
-            .close $ Fn Self
-              Fn *dispatch-op (-> R) (:features :io :state)
-              -> R
-              :generics R
-              :features :io :state
-            .show? $ Fn Self $ -> Bool
-          :examples $ []
-          :schema $ quote Trait
-        'ModalMenuActions $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ deftrait ModalMenuActions
-            .render $ Fn Self $ -> respo.schema/Component
-            .show $ Fn Self
-              Fn *dispatch-op (-> Unit) (:features :io :state)
-              -> Unit
-              :features :io :state
-            .close $ Fn Self
-              Fn *dispatch-op (-> Unit) (:features :io :state)
-              -> Unit
-              :features :io :state
-            .show? $ Fn Self $ -> Bool
-          :examples $ []
-          :schema $ quote Trait
-        'ModalMenuPluginState $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defenum ModalMenuPluginState
-            :plugin respo.schema/Component (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue)
-            :impls ModalMenuActions
-          :examples $ []
-          :schema $ quote EnumDef
-        'ModalPluginState $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defenum ModalPluginState
-            :plugin respo.schema/Component (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue)
-            :impls ModalActions
-          :examples $ []
-          :schema $ quote EnumDef
-        'PluginNodeCursorState $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defenum PluginNodeCursorState
-            :plugin respo.schema/Component (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue)
-          :examples $ []
-          :schema $ quote EnumDef
-        'PromptActions $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ deftrait PromptActions
-            .render $ Fn Self $ -> respo.schema/Component
-            .show $ Fn Self
-              Fn *dispatch-op (-> Unit) (:features :io :state)
-              Fn String (-> R) (:features :io :state)
-              -> Unit
-              :generics R
-              :features :io :state
-            .close $ Fn Self
-              Fn *dispatch-op (-> Unit) (:features :io :state)
-              -> Unit
-              :features :io :state
-            .show? $ Fn Self $ -> Bool
-          :examples $ []
-          :schema $ quote Trait
-        'PromptBodyItem $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defunion PromptBodyItem respo.schema/Effect respo.schema/Element
-          :examples $ []
-          :schema $ quote UnionDef
-        'PromptEvent $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defstruct PromptEvent (:text String) (:keycode Number) (:meta? Bool) (:ctrl? Bool)
-          :examples $ []
-          :schema $ quote StructDef
-        'PromptKeyAction $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defenum PromptKeyAction (:submit) (:close) (:ignore)
-          :examples $ []
-          :schema $ quote EnumDef
-        'PromptPluginNodeCursorState $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defenum PromptPluginNodeCursorState
-            :plugin respo.schema/Component (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue)
-            :impls PromptActions
-          :examples $ []
-          :schema $ quote EnumDef
-        'TypedAlertPluginState $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defenum TypedAlertPluginState
-            :plugin respo.schema/Component (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue)
-              Fn (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue) (-> *dispatch-op)
-            :impls AlertActions
-          :examples $ []
-          :schema $ quote EnumDef
-        'TypedConfirmPluginState $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defenum TypedConfirmPluginState
-            :plugin respo.schema/Component (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue)
-              Fn (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue) (-> *dispatch-op)
-            :impls ConfirmActions
-          :examples $ []
-          :schema $ quote EnumDef
-        'TypedDrawerState $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defenum TypedDrawerState
-            :plugin respo.schema/Component (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue)
-              Fn (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue) (-> *dispatch-op)
-            :impls DrawerActions
-          :examples $ []
-          :schema $ quote EnumDef
-        'TypedModalMenuState $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defenum TypedModalMenuState
-            :plugin respo.schema/Component (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue)
-              Fn (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue) (-> *dispatch-op)
-            :impls ModalMenuActions
-          :examples $ []
-          :schema $ quote EnumDef
-        'TypedModalPluginState $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defenum TypedModalPluginState
-            :plugin respo.schema/Component (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue)
-              Fn (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue) (-> *dispatch-op)
-            :impls ModalActions
-          :examples $ []
-          :schema $ quote EnumDef
-        'TypedPromptPluginState $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defenum TypedPromptPluginState
-            :plugin respo.schema/Component (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue)
-              Fn (List respo.schema/CoordKey) (Map respo.schema/CoordKey respo-alerts.schema/StateValue) (-> *dispatch-op)
-            :impls PromptActions
-          :examples $ []
-          :schema $ quote EnumDef
-        'alert-actions-plugin $ %{} 'CodeEntry (:doc |)
+        'alert-actions-plugin $ %{} 'CodeEntry
           :code $ quote $ def alert-actions-plugin AlertPluginState
-          :examples $ []
           :schema $ quote EnumDef
         'as-options-map $ %{} 'CodeEntry (:doc "|在选项开放边界校验为 Tag 键 map，nil 视为空。")
           :code $ quote $ defn as-options-map (value)
@@ -1081,7 +1034,6 @@
                       raise $ str "|respo-alerts expected option keys as tags, got: " err
                 (:err _)
                   raise $ str "|respo-alerts expected options as a map, got: " $ data-kind value
-          :examples $ []
           :schema $ quote $ Fn T
             -> $ Map Tag schema/OptionDataValue
             :generics T
@@ -1102,7 +1054,6 @@
               fn-type $ Fn String (-> Unit) (:features :io :state)
               f text
               , &unit
-          :examples $ []
           :schema $ quote $ Fn
             Fn String (-> R) (:features :io :state)
             -> $ Fn String (-> Unit) (:features :io :state)
@@ -1125,7 +1076,6 @@
                       Map respo.schema/CoordKey respo-alerts.schema/StateValue
                   (:err _)
                     raise $ str "|respo-alerts expected component state as a map, got: " err
-          :examples $ []
           :schema $ quote $ Fn State
             -> $ Map respo.schema/CoordKey schema/StateValue
             :generics State
@@ -1144,20 +1094,18 @@
               if (fn? on-result)
                 do (on-result result d!) &unit
                 raise "|modal menu expects :on-result to be a function"
-          :examples $ []
           :schema $ quote $ Fn Options (JsNullish schema/MenuItem)
             Fn *dispatch-op (-> Unit) (:features :io :state)
             -> Unit
             :generics Options
             :features :io :state
             :open :decode
-        'clear-prompt-task! $ %{} 'CodeEntry (:doc |)
+        'clear-prompt-task! $ %{} 'CodeEntry
           :code $ quote $ defn clear-prompt-task! (cursor)
             reset! *prompt-tasks $ &map:dissoc @*prompt-tasks cursor
             , &unit
-          :examples $ []
           :schema $ quote $ Fn (List respo.schema/CoordKey) (-> Unit) (:features :state)
-        'close-modal! $ %{} 'CodeEntry (:doc |)
+        'close-modal! $ %{} 'CodeEntry
           :code $ quote $ defn close-modal! (self d!)
             fn-type $ Fn ModalPluginState
               Fn *dispatch-op (-> R) (:features :io :state)
@@ -1168,7 +1116,6 @@
             match self $
               :plugin node cursor state
               d! $ make-states-op cursor $ modal-updated-state state false
-          :examples $ []
           :schema $ quote $ Fn ModalPluginState
             Fn *dispatch-op (-> R) (:features :io :state)
             -> R
@@ -1361,7 +1308,7 @@
             -> respo.schema/Component
             :generics Options
             :features :js-ffi
-        'comp-esc-listener $ %{} 'CodeEntry (:doc |)
+        'comp-esc-listener $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-esc-listener (show? on-close!)
             [] (effect-keydown)
               div $ {}
@@ -1372,7 +1319,6 @@
                     -> Unit
                     :features :io :state
                   on-close! d!
-          :examples $ []
           :schema $ quote $ Fn Bool
             Fn
               Fn *dispatch-op (-> Unit) (:features :io :state)
@@ -1560,9 +1506,8 @@
             -> respo.schema/Component
             :generics State Options R
             :features :io :js-ffi :state
-        'comp-prompt-modal-with $ %{} 'CodeEntry (:doc |)
+        'comp-prompt-modal-with $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-prompt-modal-with (states options show? on-finish! on-close! write-state!) (prompt-modal-body states options show? on-finish! on-close! write-state!)
-          :examples $ []
           :schema $ quote $ Fn State Options Bool
             Fn String
               Fn *dispatch-op (-> Unit) (:features :io :state)
@@ -1579,15 +1524,13 @@
             -> respo.schema/Component
             :generics State Options R
             :features :io :js-ffi :state
-        'confirm-actions-plugin $ %{} 'CodeEntry (:doc |)
+        'confirm-actions-plugin $ %{} 'CodeEntry
           :code $ quote $ def confirm-actions-plugin ConfirmPluginState
-          :examples $ []
           :schema $ quote EnumDef
-        'drawer-actions-plugin $ %{} 'CodeEntry (:doc |)
+        'drawer-actions-plugin $ %{} 'CodeEntry
           :code $ quote $ def drawer-actions-plugin DrawerPluginState
-          :examples $ []
           :schema $ quote EnumDef
-        'effect-fade $ %{} 'CodeEntry (:doc |)
+        'effect-fade $ %{} 'CodeEntry
           :code $ quote $ defeffect effect-fade (show?) (action el at-place?)
             match action
               :before-update $ if show?
@@ -1634,16 +1577,14 @@
                       , &unit
                 , &unit
               _ &unit
-          :examples $ []
           :schema $ quote $ Fn Bool (-> respo.schema/Effect) (:features :js-ffi)
-        'effect-focus $ %{} 'CodeEntry (:doc |)
+        'effect-focus $ %{} 'CodeEntry
           :code $ quote $ defeffect effect-focus (query show?) (action el at-place?)
             match action
               :update $ if show? (focus-element! query) &unit
               _ &unit
-          :examples $ []
           :schema $ quote $ Fn String Bool (-> respo.schema/Effect) (:features :js-ffi)
-        'effect-keydown $ %{} 'CodeEntry (:doc |)
+        'effect-keydown $ %{} 'CodeEntry
           :code $ quote $ defeffect effect-keydown () (action el at?)
             match action
               :mount $ let
@@ -1666,16 +1607,14 @@
                 calcit.js/js-delete el |_listener
                 , &unit
               _ &unit
-          :examples $ []
           :schema $ quote $ Fn (-> respo.schema/Effect) (:features :js-ffi)
-        'effect-select $ %{} 'CodeEntry (:doc |)
+        'effect-select $ %{} 'CodeEntry
           :code $ quote $ defeffect effect-select (query show?) (action el *local)
             match action
               :update $ if show? (select-element! query) &unit
               _ &unit
-          :examples $ []
           :schema $ quote $ Fn String Bool (-> respo.schema/Effect) (:features :js-ffi)
-        'effect-slide $ %{} 'CodeEntry (:doc |)
+        'effect-slide $ %{} 'CodeEntry
           :code $ quote $ defeffect effect-slide (show?) (action el at-place?)
             match action
               :before-update $ if show?
@@ -1722,7 +1661,6 @@
                       , &unit
                 , &unit
               _ &unit
-          :examples $ []
           :schema $ quote $ Fn Bool (-> respo.schema/Effect) (:features :js-ffi)
         'event-fields $ %{} 'CodeEntry
           :doc "|At the raw DOM/legacy callback boundary, validate nominal RespoEvent or a Tag-key Map; retain legacy field semantics and rejection behavior."
@@ -1776,19 +1714,17 @@
                               (:nil) acc
                               _ $ &map:assoc acc k v
                         Map Tag schema/EventDataValue
-          :examples $ []
           :schema $ quote $ Fn Event
             -> $ Map Tag schema/EventDataValue
             :generics Event
             :features :js-ffi
             :open :decode
           :tags $ #{} :internal
-        'legacy-truthy? $ %{} 'CodeEntry (:doc |)
+        'legacy-truthy? $ %{} 'CodeEntry
           :code $ quote $ defn legacy-truthy? (value)
             if (js-nullish? value) false $ match (try-decode-map-as value Bool)
               (:ok b) b
               (:err _) true
-          :examples $ []
           :schema $ quote $ Fn V (-> Bool) (:generics V) (:features :js-ffi) (:open :reflect)
           :tests $ [] $ %{} 'TestEntry (:name |legacy-conditions)
             :code $ quote $ do
@@ -1815,7 +1751,6 @@
               comp-modal opts false $ fn (d!) &unit
               comp-drawer opts false $ fn (d!) &unit
               , &unit
-          :examples $ []
           :schema $ quote $ Fn (-> Unit)
           :tests $ [] $ %{} 'TestEntry (:name |runs-without-reel)
             :code $ quote $ assert= &unit (library-smoke!)
@@ -1824,7 +1759,6 @@
           :doc "|Construct a :states dispatch operation compatible with the host :dispatch-op type slot for default alert plugins. Prefer use-*-with when passing an explicit app Op constructor."
           :code $ quote $ defn make-states-op (cursor payload)
             unsafe-coerce (respo-alerts.schema/Op :states cursor payload) *dispatch-op
-          :examples $ []
           :schema $ quote $ Fn (List respo.schema/CoordKey) schema/StateValue (-> *dispatch-op) (:features :erased-cache) (:open :decode)
         'menu-items $ %{} 'CodeEntry
           :doc "|Validate the required list container without guessing the heterogeneous item payload or replacing invalid input with an empty list."
@@ -1870,7 +1804,6 @@
                           , m2
                       (:err _) (raise "|Unknown menu item")
               (:err _) (raise "|Menu items must be List")
-          :examples $ []
           :schema $ quote $ Fn T
             -> $ List schema/MenuItemInput
             :generics T
@@ -1905,18 +1838,15 @@
                 check-invalid! |item
                 check-invalid! $ {}
               :tags $ #{} :unit
-        'modal-actions-plugin $ %{} 'CodeEntry (:doc |)
+        'modal-actions-plugin $ %{} 'CodeEntry
           :code $ quote $ def modal-actions-plugin ModalPluginState
-          :examples $ []
           :schema $ quote EnumDef
-        'modal-menu-actions-plugin $ %{} 'CodeEntry (:doc |)
+        'modal-menu-actions-plugin $ %{} 'CodeEntry
           :code $ quote $ def modal-menu-actions-plugin ModalMenuPluginState
-          :examples $ []
           :schema $ quote EnumDef
-        'modal-node $ %{} 'CodeEntry (:doc |)
+        'modal-node $ %{} 'CodeEntry
           :code $ quote $ defn modal-node (options state on-close)
             comp-modal options (modal-visible? state) on-close
-          :examples $ []
           :schema $ quote $ Fn Options State
             Fn
               Fn *dispatch-op (-> Unit) (:features :io :state)
@@ -1925,28 +1855,24 @@
             -> respo.schema/Component
             :generics Options State
             :features :js-ffi
-        'modal-updated-state $ %{} 'CodeEntry (:doc |)
+        'modal-updated-state $ %{} 'CodeEntry
           :code $ quote $ defn modal-updated-state (state show?)
             &map:assoc (as-state-map state) :show? show?
-          :examples $ []
           :schema $ quote $ Fn T Bool
             -> $ Map respo.schema/CoordKey schema/StateValue
             :generics T
             :open :decode
-        'modal-visible? $ %{} 'CodeEntry (:doc |)
+        'modal-visible? $ %{} 'CodeEntry
           :code $ quote $ defn modal-visible? (state) (read-bool state :show? false)
-          :examples $ []
           :schema $ quote $ Fn T (-> Bool) (:generics T)
-        'prompt-actions-plugin $ %{} 'CodeEntry (:doc |)
+        'prompt-actions-plugin $ %{} 'CodeEntry
           :code $ quote $ def prompt-actions-plugin PromptPluginNodeCursorState
-          :examples $ []
           :schema $ quote EnumDef
-        'prompt-event-text $ %{} 'CodeEntry (:doc |)
+        'prompt-event-text $ %{} 'CodeEntry
           :code $ quote $ defn prompt-event-text (event)
             let
                 event-info $ read-prompt-event event
               :text event-info
-          :examples $ []
           :schema $ quote $ Fn (Map Tag Value) (-> String) (:generics Value) (:features :js-ffi)
           :tests $ []
             %{} 'TestEntry (:name |reads-respo-event-map)
@@ -1957,7 +1883,7 @@
               :code $ quote $ is
                 = | $ prompt-event-text $ {}
               :tags $ #{} :regression :unit
-        'prompt-key-action $ %{} 'CodeEntry (:doc |)
+        'prompt-key-action $ %{} 'CodeEntry
           :code $ quote $ defn prompt-key-action (event multiline?)
             fn-type $ Fn PromptEvent Bool $ -> PromptKeyAction
             if
@@ -1970,7 +1896,6 @@
                   or (not multiline?) (:meta? event) (:ctrl? event)
                 PromptKeyAction :submit
                 PromptKeyAction :ignore
-          :examples $ []
           :schema $ quote $ Fn PromptEvent Bool (-> PromptKeyAction)
           :tests $ [] $ %{} 'TestEntry (:name |keyboard-matrix)
             :code $ quote $ let
@@ -1997,7 +1922,7 @@
               is $ match (prompt-key-action composing false)
                 (:ignore) true
                 _ false
-        'prompt-modal-body $ %{} 'CodeEntry (:doc |)
+        'prompt-modal-body $ %{} 'CodeEntry
           :code $ quote $ defn prompt-modal-body (states options show? on-finish! on-close! write-state!)
             let
                 cursor $ read-state-cursor states
@@ -2125,7 +2050,6 @@
                         on-close! d!
                         write-state! cursor ({}) d!
                     []
-          :examples $ []
           :schema $ quote $ Fn State Options Bool
             Fn String
               Fn *dispatch-op (-> Unit) (:features :io :state)
@@ -2149,7 +2073,6 @@
             if (nil? value) nil $ match (try-decode-map-as value String)
               (:ok s) s
               (:err _) (raise "|Prompt placeholder must be String or nil")
-          :examples $ []
           :schema $ quote $ Fn T
             -> $ JsNullish String
             :generics T
@@ -2191,12 +2114,11 @@
                 check-invalid! $ {}
                 check-invalid! $ []
               :tags $ #{} :unit
-        'prompt-validation-error $ %{} 'CodeEntry (:doc |)
+        'prompt-validation-error $ %{} 'CodeEntry
           :code $ quote $ defn prompt-validation-error (value)
             match (try-decode-map-as value 'String)
               (:ok s) s
               (:err _) |
-          :examples $ []
           :schema $ quote $ Fn T (-> String) (:generics T) (:features :js-ffi)
           :tests $ []
             %{} 'TestEntry (:name |accepts-string)
@@ -2239,9 +2161,8 @@
                   _ _ $ raise "|Expected RespoEvent at DOM boundary"
               (:none)
                 read-prompt-event $ event-fields event
-          :examples $ []
           :schema $ quote $ Fn respo.schema/RespoEvent (-> PromptEvent) (:features :js-ffi) (:open :decode)
-        'read-menu-items $ %{} 'CodeEntry (:doc |)
+        'read-menu-items $ %{} 'CodeEntry
           :code $ quote $ defn read-menu-items (options)
             let
                 raw-items $ match
@@ -2272,12 +2193,11 @@
                                   assert-type (str t) schema/MenuItemLabel
                             (:none) (assert-type | schema/MenuItemLabel)
                         schema/MenuItem :item v l
-          :examples $ []
           :schema $ quote $ Fn Options
             -> $ List schema/MenuItem
             :generics Options
             :open :decode
-        'read-on-read $ %{} 'CodeEntry (:doc |)
+        'read-on-read $ %{} 'CodeEntry
           :code $ quote $ defn read-on-read (options default-fn)
             let
                 found $ match
@@ -2290,7 +2210,6 @@
                     fn (e d!) (cb e d!) &unit
                     , default-fn
                 (:none) default-fn
-          :examples $ []
           :schema $ quote $ Fn Options
             Fn (Map Tag schema/EventDataValue)
               Fn *dispatch-op (-> Unit) (:features :io :state)
@@ -2302,7 +2221,7 @@
               :features :io :state
             :generics Options
             :open :decode
-        'read-prompt-event $ %{} 'CodeEntry (:doc |)
+        'read-prompt-event $ %{} 'CodeEntry
           :code $ quote $ defn read-prompt-event (event)
             let
                 raw-text $ read-field-or event :value false
@@ -2323,7 +2242,6 @@
                   (:ok b) b
                   (:err _) false
               PromptEvent :text text :keycode keycode :meta? meta? :ctrl? ctrl?
-          :examples $ []
           :schema $ quote $ Fn (Map Tag Value) (-> PromptEvent) (:generics Value) (:features :js-ffi)
           :tests $ []
             %{} 'TestEntry (:name |reads-key-modifiers)
@@ -2336,12 +2254,11 @@
               :code $ quote $ let
                   event $ read-prompt-event $ {} (:key-code 27) (:keycode 13)
                 is $ = 27 $ :keycode event
-        'read-state-cursor $ %{} 'CodeEntry (:doc |)
+        'read-state-cursor $ %{} 'CodeEntry
           :code $ quote $ defn read-state-cursor (states)
             decode-map-as
               read-field-or states :cursor $ []
               List respo.schema/CoordKey
-          :examples $ []
           :schema $ quote $ Fn T
             -> $ List respo.schema/CoordKey
             :generics T
@@ -2374,7 +2291,6 @@
                           decode-map-as m $ Map Tag respo-ui.schema/InlineStyleValue
                       (:err _)
                         raise $ str "|respo-alerts expected a style map at " k "|, got: " $ data-kind value
-          :examples $ []
           :schema $ quote $ Fn T Tag
             -> $ Map Tag respo-ui.schema/InlineStyleValue
             :generics T
@@ -2422,16 +2338,14 @@
                 (:ok s) s
                 (:err _)
                   raise $ str "|respo-alerts expected text at " k "|, got: " $ data-kind v
-          :examples $ []
           :schema $ quote $ Fn T Tag String (-> String) (:generics T) (:open :decode)
         'read-text-value $ %{} 'CodeEntry (:doc "|把可选的显示值转成文本，nil 为空字符串。")
           :code $ quote $ defn read-text-value (value)
             if (nil? value) | $ match (try-decode-map-as value String)
               (:ok s) s
               (:err _) (str value)
-          :examples $ []
           :schema $ quote $ Fn T (-> String) (:generics T) (:open :decode)
-        'render-modal-body $ %{} 'CodeEntry (:doc |)
+        'render-modal-body $ %{} 'CodeEntry
           :code $ quote $ defn render-modal-body (options on-close)
             let
                 found $ match
@@ -2447,7 +2361,6 @@
                     respo.util.detect/render-node-value $ respo.util.detect/as-render-node $ render on-close
                     <> "|TODO render body"
                 (:none) (<> "|TODO render body")
-          :examples $ []
           :schema $ quote $ Fn Options
             Fn
               Fn *dispatch-op (-> Unit) (:features :io :state)
@@ -2456,7 +2369,7 @@
             -> respo.schema/NodeValue
             :generics Options
             :open :decode
-        'show-modal! $ %{} 'CodeEntry (:doc |)
+        'show-modal! $ %{} 'CodeEntry
           :code $ quote $ defn show-modal! (self d!)
             fn-type $ Fn ModalPluginState
               Fn *dispatch-op (-> R) (:features :io :state)
@@ -2467,44 +2380,39 @@
             match self $
               :plugin node cursor state
               d! $ make-states-op cursor $ modal-updated-state state true
-          :examples $ []
           :schema $ quote $ Fn ModalPluginState
             Fn *dispatch-op (-> R) (:features :io :state)
             -> R
             :generics R
             :features :io :state
             :open :decode
-        'store-prompt-task! $ %{} 'CodeEntry (:doc |)
+        'store-prompt-task! $ %{} 'CodeEntry
           :code $ quote $ defn store-prompt-task! (cursor task)
             reset! *prompt-tasks $ &map:assoc @*prompt-tasks cursor task
             , &unit
-          :examples $ []
           :schema $ quote $ Fn (List respo.schema/CoordKey)
             Fn String (-> Unit) (:features :io :state)
             -> Unit
             :features :state
-        'style-clear $ %{} 'CodeEntry (:doc |)
+        'style-clear $ %{} 'CodeEntry
           :code $ quote $ defstyle style-clear
             {}
               |& $ {} (:font-size 10) (:cursor :pointer)
                 :color $ hsl 270 80 70
                 :opacity 0.6
               |&:hover $ {} $ :opacity 1
-          :examples $ []
           :schema $ quote String
-        'style-drawer-backdrop $ %{} 'CodeEntry (:doc |)
+        'style-drawer-backdrop $ %{} 'CodeEntry
           :code $ quote $ defstyle style-drawer-backdrop
             {} $ |& $ &merge style/backdrop
               {} $ :padding 0
-          :examples $ []
           :schema $ quote String
-        'style-drawer-card $ %{} 'CodeEntry (:doc |)
+        'style-drawer-card $ %{} 'CodeEntry
           :code $ quote $ defstyle style-drawer-card
             {} $ |& $ &merge style/card
               {} (:line-height |32px) (:height |100%) (:max-height |100vh) (:margin-right |0px) (:border-radius |0px) (:max-width |50vw) (:width |24vw) (:min-width |360px) (:box-shadow "|-2px 0px 24px 2px hsla(0,0%,0%,0.2)") (:transition-property |opacity,transform)
-          :examples $ []
           :schema $ quote String
-        'style-menu-item $ %{} 'CodeEntry (:doc |)
+        'style-menu-item $ %{} 'CodeEntry
           :code $ quote $ defstyle style-menu-item
             {}
               |& $ {}
@@ -2514,31 +2422,26 @@
                 :white-space :nowrap
                 :line-height |40px
               |&:hover $ {} $ :background-color (hsl 0 0 97)
-          :examples $ []
           :schema $ quote String
-        'style-modal-backdrop $ %{} 'CodeEntry (:doc |)
+        'style-modal-backdrop $ %{} 'CodeEntry
           :code $ quote $ defstyle style-modal-backdrop
             {} $ |& style/backdrop
-          :examples $ []
           :schema $ quote String
-        'style-modal-card $ %{} 'CodeEntry (:doc |)
+        'style-modal-card $ %{} 'CodeEntry
           :code $ quote $ defstyle style-modal-card
             {} $ |& $ &merge style/card
               {} (:line-height |32px) (:box-shadow "|0px 2px 24px 0px hsl(0,0%,0%,0.2)") (:transition-property |opacity,transform)
-          :examples $ []
           :schema $ quote String
-        'style-modal-title $ %{} 'CodeEntry (:doc |)
+        'style-modal-title $ %{} 'CodeEntry
           :code $ quote $ defstyle style-modal-title
             {} $ |& $ {} (:padding |8px)
-          :examples $ []
           :schema $ quote String
-        'take-prompt-task! $ %{} 'CodeEntry (:doc |)
+        'take-prompt-task! $ %{} 'CodeEntry
           :code $ quote $ defn take-prompt-task! (cursor)
             let
                 task $ get @*prompt-tasks cursor
               clear-prompt-task! cursor
               , task
-          :examples $ []
           :schema $ quote $ Fn (List respo.schema/CoordKey)
             -> $ Option $ Fn String (-> Unit) (:features :io :state)
             :features :state
@@ -2615,7 +2518,6 @@
                   , on-read $ fn (d!)
                     d! $ state-op cursor $ &map:assoc (as-state-map state) :show? false
               TypedAlertPluginState :plugin node cursor state state-op
-          :examples $ []
           :schema $ quote $ Fn State Options
             Fn (List respo.schema/CoordKey) (Map respo.schema/CoordKey schema/StateValue) (-> *dispatch-op)
             -> TypedAlertPluginState
@@ -2662,7 +2564,7 @@
                     .show-with-text confirm-plugin d! "|Confirm with dynamic text?" $ fn () $ println |Confirmed!
                 <> "|Show with text"
           :schema $ quote $ Fn State Options (-> ConfirmPluginState) (:generics State Options) (:features :io :js-ffi :state) (:open :decode)
-        'use-confirm-with $ %{} 'CodeEntry (:doc |)
+        'use-confirm-with $ %{} 'CodeEntry
           :code $ quote $ defn use-confirm-with (states options state-op)
             let
                 options $ as-options-map options
@@ -2684,7 +2586,6 @@
                     d! $ state-op cursor $ &map:assoc (as-state-map state) :show? false
                     , &unit
               TypedConfirmPluginState :plugin node cursor state state-op
-          :examples $ []
           :schema $ quote $ Fn State Options
             Fn (List respo.schema/CoordKey) (Map respo.schema/CoordKey schema/StateValue) (-> *dispatch-op)
             -> TypedConfirmPluginState
@@ -2713,7 +2614,7 @@
                 {} $ :on-click $ fn (e d!) (.show drawer-plugin d!)
                 <> "|Open Drawer"
           :schema $ quote $ Fn State Options (-> DrawerPluginState) (:generics State Options) (:features :io :js-ffi :state) (:open :decode)
-        'use-drawer-with $ %{} 'CodeEntry (:doc |)
+        'use-drawer-with $ %{} 'CodeEntry
           :code $ quote $ defn use-drawer-with (states options state-op)
             let
                 cursor $ read-state-cursor states
@@ -2723,7 +2624,6 @@
                   dispatch-fn (d!)
                     d! $ state-op cursor $ modal-updated-state state false
               TypedDrawerState :plugin node cursor state state-op
-          :examples $ []
           :schema $ quote $ Fn State Options
             Fn (List respo.schema/CoordKey) (Map respo.schema/CoordKey schema/StateValue) (-> *dispatch-op)
             -> TypedDrawerState
@@ -2790,14 +2690,13 @@
                   fn (result d!) (call-modal-menu-result! options result d!)
                     d! $ state-op cursor $ modal-updated-state state false
               TypedModalMenuState :plugin node cursor state state-op
-          :examples $ []
           :schema $ quote $ Fn State Options
             Fn (List respo.schema/CoordKey) (Map respo.schema/CoordKey schema/StateValue) (-> *dispatch-op)
             -> TypedModalMenuState
             :generics State Options
             :features :io :js-ffi :state
             :open :decode
-        'use-modal-with $ %{} 'CodeEntry (:doc |)
+        'use-modal-with $ %{} 'CodeEntry
           :code $ quote $ defn use-modal-with (states options state-op)
             let
                 cursor $ read-state-cursor states
@@ -2806,7 +2705,6 @@
                 node $ modal-node options state $ fn (d!)
                   d! $ state-op cursor $ modal-updated-state state false
               TypedModalPluginState :plugin node cursor state state-op
-          :examples $ []
           :schema $ quote $ Fn State Options
             Fn (List respo.schema/CoordKey) (Map respo.schema/CoordKey schema/StateValue) (-> *dispatch-op)
             -> TypedModalPluginState
@@ -2839,7 +2737,7 @@
                   .show prompt-plugin d! $ fn (text) (println |got: text)
                 <> |Input
           :schema $ quote $ Fn State Options (-> PromptPluginNodeCursorState) (:generics State Options) (:features :io :js-ffi :state) (:open :decode)
-        'use-prompt-with $ %{} 'CodeEntry (:doc |)
+        'use-prompt-with $ %{} 'CodeEntry
           :code $ quote $ defn use-prompt-with (states raw-options state-op)
             let
                 _ $ as-options-map raw-options
@@ -2857,14 +2755,13 @@
                   fn (cursor payload d!)
                     d! $ state-op cursor payload
               TypedPromptPluginState :plugin node cursor state state-op
-          :examples $ []
           :schema $ quote $ Fn State Options
             Fn (List respo.schema/CoordKey) (Map respo.schema/CoordKey schema/StateValue) (-> *dispatch-op)
             -> TypedPromptPluginState
             :generics State Options
             :features :io :js-ffi :state
             :open :decode
-        'validate-prompt-text $ %{} 'CodeEntry (:doc |)
+        'validate-prompt-text $ %{} 'CodeEntry
           :code $ quote $ defn validate-prompt-text (options text)
             let
                 found $ match
@@ -2877,32 +2774,29 @@
                     prompt-validation-error $ validator text
                     , |
                 (:none) |
-          :examples $ []
           :schema $ quote $ Fn Options String (-> String) (:generics Options) (:open :decode)
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns respo-alerts.core
-          :require
-            respo.util.format :refer $ hsl
-            respo.schema :refer $ DomProps
-            respo-ui.core :as ui
-            respo-ui.css :as css
-            respo.core :refer $ defcomp defplugin list-> <> >> div button textarea span input a defeffect dispatch-fn create-list-element
-            respo.css :refer $ defstyle
-            respo.comp.space :refer $ space-x space-y
-            respo-alerts.config :refer $ dev?
-            respo-alerts.style :as style
-            respo-alerts.schema :as schema
-            calcit.test :refer $ is
-            respo-alerts.util :refer $ focus-element! select-element! read-field read-field-or read-field-list merge-optional-styles read-bool data-kind join-classes
-            js-ffi.browser :as browser
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns respo-alerts.core $ :require
+          respo.util.format :refer $ hsl
+          respo.schema :refer $ DomProps
+          respo-ui.core :as ui
+          respo-ui.css :as css
+          respo.core :refer $ defcomp defplugin list-> <> >> div button textarea span input a defeffect dispatch-fn create-list-element
+          respo.css :refer $ defstyle
+          respo.comp.space :refer $ space-x space-y
+          respo-alerts.config :refer $ dev?
+          respo-alerts.style :as style
+          respo-alerts.schema :as schema
+          calcit.test :refer $ is
+          respo-alerts.util :refer $ focus-element! select-element! read-field read-field-or read-field-list merge-optional-styles read-bool data-kind join-classes
+          js-ffi.browser :as browser
     'respo-alerts.main $ %{} 'FileEntry
       :defs $ {}
-        '*reel $ %{} 'CodeEntry (:doc |)
+        '*reel $ %{} 'CodeEntry
           :code $ quote $ defref *reel (typed/new-reel schema/store)
-          :examples $ []
           :schema $ quote $ Ref
             typed/State schema/Op $ Map respo.schema/CoordKey schema/StateValue
-        'dispatch! $ %{} 'CodeEntry (:doc |)
+        'dispatch! $ %{} 'CodeEntry
           :code $ quote $ defn dispatch! (op)
             if (enum? op)
               do
@@ -2924,9 +2818,8 @@
                   _ $ shared/console-warn! $ str "|Unknown op:" op
                 , &unit
               raise "|alert renderer operation must be an Enum"
-          :examples $ []
           :schema $ quote $ Fn Input (-> Unit) (:generics Input) (:features :io :js-ffi :state) (:open :decode)
-        'main! $ %{} 'CodeEntry (:doc |)
+        'main! $ %{} 'CodeEntry
           :code $ quote $ defn main! ()
             println "|Running mode:" $ if config/dev? |dev |release
             if config/dev? $ calcit.js/load-console-formatter!
@@ -2939,36 +2832,31 @@
               when (some? raw)
                 dispatch! :hydrate-storage $ parse-cirru-edn raw
             println "|App started."
-          :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
-        'mount-target $ %{} 'CodeEntry (:doc |)
+        'mount-target $ %{} 'CodeEntry
           :code $ quote $ defn mount-target ()
             (browser/query-selector |.app) .unwrap
-          :examples $ []
           :schema $ quote $ Fn (-> browser/DomElementHost) (:features :js-ffi)
-        'on-control! $ %{} 'CodeEntry (:doc |)
+        'on-control! $ %{} 'CodeEntry
           :code $ quote $ defn on-control! (control)
             reset! *reel $ typed/apply-control updater @*reel control
             render-app!
             , &unit
-          :examples $ []
           :schema $ quote $ Fn typed/Control (-> Unit) (:features :io :js-ffi :state)
-        'persist-storage! $ %{} 'CodeEntry (:doc |)
+        'persist-storage! $ %{} 'CodeEntry
           :code $ quote $ defn persist-storage! ()
             browser/storage-set!
                 get config/site :storage-key
                 , .unwrap
               format-cirru-edn $ :store @*reel
-          :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :state)
-        'record-op! $ %{} 'CodeEntry (:doc |)
+        'record-op! $ %{} 'CodeEntry
           :code $ quote $ defn record-op! (action)
             reset! *reel $ typed/record-op updater @*reel action (generate-id!) (shared/now-ms)
             render-app!
             , &unit
-          :examples $ []
           :schema $ quote $ Fn schema/Op (-> Unit) (:features :io :js-ffi :state)
-        'reload! $ %{} 'CodeEntry (:doc |)
+        'reload! $ %{} 'CodeEntry
           :code $ quote $ defn reload! ()
             if (js-nullish? build-errors)
               do (clear-cache!)
@@ -2981,72 +2869,66 @@
                   show-hud-err! $ js-cast hud! $ Fn String JsObject (-> Unit)
                 show-hud-err! |error build-errors
             , &unit
-          :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
-        'reloaded-reel $ %{} 'CodeEntry (:doc |)
+        'reloaded-reel $ %{} 'CodeEntry
           :code $ quote $ defn reloaded-reel ()
             typed/refresh updater
               assert-type @*reel $ typed/State schema/Op $ Map respo.schema/CoordKey schema/StateValue
               assert-type schema/store $ Map respo.schema/CoordKey schema/StateValue
-          :examples $ []
           :schema $ quote $ Fn
             -> $ typed/State schema/Op $ Map respo.schema/CoordKey schema/StateValue
             :features :state
-        'render-app! $ %{} 'CodeEntry (:doc |)
+        'render-app! $ %{} 'CodeEntry
           :code $ quote $ defn render-app! ()
             render-with!
               narrow-element $ mount-target
               fn () $ comp-container @*reel on-control!
               , dispatch!
-          :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns respo-alerts.main
-          :require
-            respo.core :refer $ render-with! clear-cache! realize-ssr!
-            respo.ffi.browser :refer $ narrow-element
-            respo-alerts.comp.container :refer $ comp-container
-            respo-alerts.updater :refer $ updater
-            respo-alerts.schema :as schema
-            reel.util :refer $ listen-devtools!
-            reel.typed :as typed
-            respo-alerts.config :as config
-            |./calcit.build-errors :default build-errors
-            |bottom-tip :default hud!
-            js-ffi.browser :as browser
-            js-ffi.shared :as shared
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns respo-alerts.main $ :require
+          respo.core :refer $ render-with! clear-cache! realize-ssr!
+          respo.ffi.browser :refer $ narrow-element
+          respo-alerts.comp.container :refer $ comp-container
+          respo-alerts.updater :refer $ updater
+          respo-alerts.schema :as schema
+          reel.util :refer $ listen-devtools!
+          reel.typed :as typed
+          respo-alerts.config :as config
+          |./calcit.build-errors :default build-errors
+          |bottom-tip :default hud!
+          js-ffi.browser :as browser
+          js-ffi.shared :as shared
     'respo-alerts.schema $ %{} 'FileEntry
       :defs $ {}
-        'EventDataValue $ %{} 'CodeEntry (:doc |)
+        'EventDataValue $ %{} 'CodeEntry
           :code $ quote $ defunion EventDataValue Bool Number String Tag
-          :examples $ []
-        'FieldValue $ %{} 'CodeEntry (:doc |)
+          :schema $ quote UnionDef
+        'FieldValue $ %{} 'CodeEntry
           :code $ quote $ defunion FieldValue respo.schema/StateValue respo.schema/RespoEvent respo-alerts.schema/MenuItem
-          :examples $ []
-        'MenuItem $ %{} 'CodeEntry (:doc |)
+          :schema $ quote UnionDef
+        'MenuItem $ %{} 'CodeEntry
           :code $ quote $ defenum MenuItem (:item respo.schema/CoordKey MenuItemLabel)
-          :examples $ []
           :schema $ quote EnumDef
-        'MenuItemFieldValue $ %{} 'CodeEntry (:doc |)
+        'MenuItemFieldValue $ %{} 'CodeEntry
           :code $ quote $ defunion MenuItemFieldValue respo.schema/CoordKey respo.schema/Element respo.schema/Component
-          :examples $ []
-        'MenuItemInput $ %{} 'CodeEntry (:doc |)
+          :schema $ quote UnionDef
+        'MenuItemInput $ %{} 'CodeEntry
           :code $ quote $ defunion MenuItemInput MenuItem (Map Tag MenuItemFieldValue)
-          :examples $ []
-        'MenuItemLabel $ %{} 'CodeEntry (:doc |)
+          :schema $ quote UnionDef
+        'MenuItemLabel $ %{} 'CodeEntry
           :code $ quote $ defunion MenuItemLabel String respo.schema/Element respo.schema/Component
-          :examples $ []
+          :schema $ quote UnionDef
         'Op $ %{} 'CodeEntry
           :doc "|Ops the demo app dispatches. Bound to Respo's :dispatch-op slot, so d! in handlers is checked against it; :states carries component state written by alerts' plugins."
           :code $ quote $ defenum Op
             :states (List respo.schema/CoordKey) respo-alerts.schema/StateValue
             :hydrate-storage $ Map respo.schema/CoordKey respo-alerts.schema/StateValue
-          :examples $ []
           :schema $ quote EnumDef
-        'OptionDataValue $ %{} 'CodeEntry (:doc |)
+        'OptionDataValue $ %{} 'CodeEntry
           :code $ quote $ defunion OptionDataValue Bool String Number Tag (Option respo-ui.schema/StyleValue) (List OptionDataValue) (Map respo.schema/CoordKey OptionDataValue)
-          :examples $ []
-        'OptionValue $ %{} 'CodeEntry (:doc |)
+          :schema $ quote UnionDef
+        'OptionValue $ %{} 'CodeEntry
           :code $ quote $ defunion OptionValue respo-alerts.schema/FieldValue
             Fn
               Fn
@@ -3054,49 +2936,42 @@
                 -> Unit
                 :features :io :state
               -> respo.schema/NodeValue
-          :examples $ []
-        'StateValue $ %{} 'CodeEntry (:doc |)
+          :schema $ quote UnionDef
+        'StateValue $ %{} 'CodeEntry
           :code $ quote $ defunion StateValue Bool String Number Tag (List StateValue) (Map respo.schema/CoordKey StateValue)
-          :examples $ []
-        'StyleMap $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ deftype StyleMap (Map respo.schema/StyleKey respo-ui.schema/InlineStyleValue)
-          :examples $ []
-        'confirm-button-name $ %{} 'CodeEntry (:doc |)
+          :schema $ quote UnionDef
+        'StyleMap $ %{} 'CodeEntry $ :code
+          quote $ deftype StyleMap $ Map respo.schema/StyleKey respo-ui.schema/InlineStyleValue
+        'confirm-button-name $ %{} 'CodeEntry
           :code $ quote $ def confirm-button-name |respo-confirm-button
-          :examples $ []
           :schema $ quote String
-        'input-box-name $ %{} 'CodeEntry (:doc |)
+        'input-box-name $ %{} 'CodeEntry
           :code $ quote $ def input-box-name |respo-prompt-input
-          :examples $ []
           :schema $ quote String
-        'store $ %{} 'CodeEntry (:doc |)
+        'store $ %{} 'CodeEntry
           :code $ quote $ def store
             {}
               :states $ {}
               :content |
-          :examples $ []
           :schema $ quote $ Map respo.schema/CoordKey StateValue
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns respo-alerts.schema
-          :require (respo.schema :as respo-schema) (respo-ui.schema :as respo-ui-schema)
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns respo-alerts.schema $ :require (respo.schema :as respo-schema) (respo-ui.schema :as respo-ui-schema)
     'respo-alerts.style $ %{} 'FileEntry
       :defs $ {}
-        'backdrop $ %{} 'CodeEntry (:doc |)
+        'backdrop $ %{} 'CodeEntry
           :code $ quote $ def backdrop
             {}
               :background-color $ hsl 0 30 10 0.6
               :position :fixed
               :z-index |999
               :padding 16
-          :examples $ []
           :schema $ quote $ Map Tag respo-ui.schema/StyleValue
-        'button $ %{} 'CodeEntry (:doc |)
+        'button $ %{} 'CodeEntry
           :code $ quote $ def button
             &merge ui/button $ {} (:border-radius |4px) (:background-color :white)
               :border-color $ hsl 240 60 90
-          :examples $ []
           :schema $ quote $ Map Tag respo-ui.schema/StyleValue
-        'card $ %{} 'CodeEntry (:doc |)
+        'card $ %{} 'CodeEntry
           :code $ quote $ def card
             {}
               :background-color $ hsl 0 0 100
@@ -3108,13 +2983,11 @@
               :color $ hsl 0 0 0
               :margin :auto
               :padding 16
-          :examples $ []
           :schema $ quote $ Map Tag respo.schema/CssValue
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns respo-alerts.style
-          :require
-            respo.util.format :refer $ hsl
-            respo-ui.core :as ui
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns respo-alerts.style $ :require
+          respo.util.format :refer $ hsl
+          respo-ui.core :as ui
     'respo-alerts.trigger $ %{} 'FileEntry
       :defs $ {}
         'comp-trigger $ %{} 'CodeEntry
@@ -3140,33 +3013,29 @@
                 :trigger-style $ {} $ :color |blue
                 :trigger-active-style $ {} $ :color |red
           :schema $ quote $ Fn Bool respo.schema/Element Options (-> respo.schema/Component) (:generics Options) (:open :decode)
-        'style-trigger $ %{} 'CodeEntry (:doc |)
+        'style-trigger $ %{} 'CodeEntry
           :code $ quote $ defstyle style-trigger
             {} $ |& $ {} (:border-radius |50%) (:position :absolute) (:transform "|translate(-50%,-50%)") (:top |50%) (:left |50%) (:width 0) (:height 0) (:transition-duration |300ms) (:transition-delay |100ms) (:pointer-events :none) (:z-index |900) (:opacity 1)
               :background $ str "|radial-gradient(" (hsl 0 0 70 0.8) "|0% ," (hsl 0 0 60 0.0) "| 50%)"
-          :examples $ []
           :schema $ quote String
-        'style-trigger-active $ %{} 'CodeEntry (:doc |)
+        'style-trigger-active $ %{} 'CodeEntry
           :code $ quote $ defstyle style-trigger-active
             {} $ |& $ {} (:width 2000) (:height 2000) (:opacity 0.3) (:transition-delay |0ms)
-          :examples $ []
           :schema $ quote String
-        'style-trigger-container $ %{} 'CodeEntry (:doc |)
+        'style-trigger-container $ %{} 'CodeEntry
           :code $ quote $ defstyle style-trigger-container
             {} $ |& $ {} (:display :inline-block) (:position :relative)
-          :examples $ []
           :schema $ quote String
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns respo-alerts.trigger
-          :require
-            respo.core :refer $ defcomp defplugin list-> <> >> div button textarea span input a defeffect
-            respo-ui.css :as css
-            respo.util.format :refer $ hsl
-            respo.css :refer $ defstyle
-            respo-alerts.util :refer $ read-field read-field-or merge-optional-styles join-classes
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns respo-alerts.trigger $ :require
+          respo.core :refer $ defcomp defplugin list-> <> >> div button textarea span input a defeffect
+          respo-ui.css :as css
+          respo.util.format :refer $ hsl
+          respo.css :refer $ defstyle
+          respo-alerts.util :refer $ read-field read-field-or merge-optional-styles join-classes
     'respo-alerts.updater $ %{} 'FileEntry
       :defs $ {} $ 'updater
-        %{} 'CodeEntry (:doc |)
+        %{} 'CodeEntry
           :code $ quote $ defn updater (store op op-id op-time)
             decode-map-as
               match op
@@ -3183,7 +3052,6 @@
                   shared/console-warn! $ str "|Unknown op:" op
                   , store
               Map respo.schema/CoordKey respo-alerts.schema/StateValue
-          :examples $ []
           :schema $ quote $ Fn (Map respo.schema/CoordKey respo-alerts.schema/StateValue) respo-alerts.schema/Op String Number
             -> $ Map respo.schema/CoordKey respo-alerts.schema/StateValue
             :features :js-ffi
@@ -3203,19 +3071,17 @@
               assert= (Some false)
                 respo.cursor/get-state-at updated $ assert-type ([] :states :panel |prompt 7 :data :open?) (List respo.schema/CoordKey)
             :tags $ #{} :unit
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns respo-alerts.updater
-          :require
-            respo.cursor :refer $ update-states
-            respo-alerts.config :refer $ dev?
-            js-ffi.shared :as shared
-            respo-alerts.core :refer $ as-state-map
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns respo-alerts.updater $ :require
+          respo.cursor :refer $ update-states
+          respo-alerts.config :refer $ dev?
+          js-ffi.shared :as shared
+          respo-alerts.core :refer $ as-state-map
     'respo-alerts.util $ %{} 'FileEntry
       :defs $ {}
         'ReadFieldProbe $ %{} 'CodeEntry
           :doc "|Internal fixture struct for read-field struct test."
           :code $ quote $ defstruct ReadFieldProbe (:value Number)
-          :examples $ []
           :schema $ quote StructDef
           :tags $ #{} :internal
         'data-kind $ %{} 'CodeEntry
@@ -3238,19 +3104,16 @@
                 , :struct
               (ref? value) :ref
               true :other
-          :examples $ []
           :schema $ quote $ Fn T (-> Tag) (:generics T) (:open :decode)
-        'focus-element! $ %{} 'CodeEntry (:doc |)
+        'focus-element! $ %{} 'CodeEntry
           :code $ quote $ defn focus-element! (query)
             match (browser/query-selector query)
               (:none) &unit
               (:some target) (browser/element-focus! target)
-          :examples $ []
           :schema $ quote $ Fn String (-> Unit) (:features :js-ffi)
-        'join-classes $ %{} 'CodeEntry (:doc |)
+        'join-classes $ %{} 'CodeEntry
           :code $ quote $ defn join-classes (base extra)
             join-string (concat base extra) "| "
-          :examples $ []
           :schema $ quote $ Fn (List String) (List String) (-> String)
         'merge-optional-styles $ %{} 'CodeEntry
           :doc "|Validate optional style containers, preserving nil and right-hand overrides. CSS key/value validation remains owned by Respo."
@@ -3280,7 +3143,6 @@
                       assert-type b $ JsNullish schema/StyleMap
                     (:some a)
                       assert-type (&merge b a) (JsNullish schema/StyleMap)
-          :examples $ []
           :schema $ quote $ Fn B A
             -> $ JsNullish schema/StyleMap
             :generics B A
@@ -3373,7 +3235,6 @@
                   (:ok b) b
                   (:err _) default-value
               (:none) default-value
-          :examples $ []
           :schema $ quote $ Fn T Tag Bool (-> Bool) (:generics T) (:open :decode)
           :tests $ [] $ %{} 'TestEntry (:name |reads-bool-fields)
             :code $ quote $ do
@@ -3417,7 +3278,6 @@
                         assert-type None $ Option schema/StateValue
                 (:none)
                   assert-type None $ Option schema/StateValue
-          :examples $ []
           :schema $ quote $ Fn T Tag
             -> $ Option schema/StateValue
             :generics T
@@ -3465,7 +3325,6 @@
                     [] $ to-lispy-string v
               (:none)
                 assert-type ([]) (List String)
-          :examples $ []
           :schema $ quote $ Fn T Tag
             -> $ List String
             :generics T
@@ -3493,7 +3352,6 @@
             match (read-field value field)
               (:some v) v
               (:none) fallback
-          :examples $ []
           :schema $ quote $ Fn T Tag schema/StateValue (-> schema/StateValue) (:generics T) (:open :decode)
           :tests $ [] $ %{} 'TestEntry (:name |falls-back-on-absence)
             :code $ quote $ do
@@ -3509,14 +3367,12 @@
               assert= false $ read-field-or
                 {} $ :n false
                 , :n 0
-        'select-element! $ %{} 'CodeEntry (:doc |)
+        'select-element! $ %{} 'CodeEntry
           :code $ quote $ defn select-element! (query)
             match (browser/query-selector query)
               (:none) &unit
               (:some target)
                 browser/element-select! $ browser/selectable-element-host target
-          :examples $ []
           :schema $ quote $ Fn String (-> Unit) (:features :js-ffi)
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns respo-alerts.util
-          :require (js-ffi.browser :as browser) (respo-alerts.schema :as schema)
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns respo-alerts.util $ :require (js-ffi.browser :as browser) (respo-alerts.schema :as schema)

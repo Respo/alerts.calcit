@@ -5,7 +5,7 @@ import { copyFile, mkdir, mkdtemp, readFile, rm, symlink } from 'node:fs/promise
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import * as c from '../js-out/calcit.core.mjs';
-import { comp_prompt_modal, comp_prompt_modal_with, comp_modal_menu, comp_confirm_modal, comp_modal, comp_drawer, comp_alert_modal, use_alert_with, use_modal_with, use_modal_menu_with, use_drawer_with, _PCT_typed_drawer_actions, read_state_cursor, read_prompt_event, legacy_truthy_$q_ } from '../js-out/respo-alerts.core.mjs';
+import { comp_prompt_modal, comp_prompt_modal_with, comp_modal_menu, comp_confirm_modal, comp_modal, comp_drawer, comp_alert_modal, use_alert_with, use_modal_with, use_modal_menu_with, use_drawer_with, TypedDrawerState$colonDrawerActions, read_state_cursor, read_prompt_event, legacy_truthy_$q_ } from '../js-out/respo-alerts.core.mjs';
 import { comp_trigger } from '../js-out/respo-alerts.trigger.mjs';
 import { make_string } from '../js-out/respo.render.html.mjs';
 import { RespoEvent } from '../js-out/respo.schema.mjs';
@@ -85,23 +85,23 @@ test('canonical attached tests replay on native and generated JavaScript', async
       const schemaMap = definition.schema?.[0] === '{}' ? definition.schema
         : definition.schema?.find?.((node) => Array.isArray(node) && node[0] === '{}');
       const ownerFeatures = schemaMap?.find((node) => node[0] === ':features')?.[1]?.slice(1) ?? [];
-      if (item.id === 'respo-alerts.core/%alert-actions#show-takes-optional-text' ||
-          item.id === 'respo-alerts.core/%confirm-actions#single-dispatch-zero-argument-task-and-close' ||
-          item.id === 'respo-alerts.core/%modal-actions#preserves-dispatch-return-and-visibility' ||
-          item.id === 'respo-alerts.core/%prompt-actions#stores-callback-across-render' ||
-          item.id === 'respo-alerts.core/%prompt-actions#stateful-dispatch-for-plugins' ||
-          item.id === 'respo-alerts.core/%typed-alert-actions#typed-alert-dispatch' ||
-          item.id === 'respo-alerts.core/%typed-modal-actions#preserves-return-and-extra-state') {
+      if (item.id === 'respo-alerts.core/AlertPluginState:AlertActions#show-takes-optional-text' ||
+          item.id === 'respo-alerts.core/ConfirmPluginState:ConfirmActions#single-dispatch-zero-argument-task-and-close' ||
+          item.id === 'respo-alerts.core/ModalPluginState:ModalActions#preserves-dispatch-return-and-visibility' ||
+          item.id === 'respo-alerts.core/PromptPluginNodeCursorState:PromptActions#stores-callback-across-render' ||
+          item.id === 'respo-alerts.core/PromptPluginNodeCursorState:PromptActions#stateful-dispatch-for-plugins' ||
+          item.id === 'respo-alerts.core/TypedAlertPluginState:AlertActions#typed-alert-dispatch' ||
+          item.id === 'respo-alerts.core/TypedModalPluginState:ModalActions#preserves-return-and-extra-state') {
         ownerFeatures.push(':state');
       }
-      if (item.id === 'respo-alerts.core/%alert-actions#show-takes-optional-text' ||
-          item.id === 'respo-alerts.core/%confirm-actions#single-dispatch-zero-argument-task-and-close' ||
-          item.id === 'respo-alerts.core/%modal-actions#preserves-dispatch-return-and-visibility' ||
+      if (item.id === 'respo-alerts.core/AlertPluginState:AlertActions#show-takes-optional-text' ||
+          item.id === 'respo-alerts.core/ConfirmPluginState:ConfirmActions#single-dispatch-zero-argument-task-and-close' ||
+          item.id === 'respo-alerts.core/ModalPluginState:ModalActions#preserves-dispatch-return-and-visibility' ||
           item.id === 'respo-alerts.core/take-prompt-task!#persists-across-renders' ||
-          item.id === 'respo-alerts.core/%prompt-actions#stateful-dispatch-for-plugins' ||
-          item.id === 'respo-alerts.core/%prompt-actions#stores-callback-across-render' ||
-          item.id === 'respo-alerts.core/%typed-alert-actions#typed-alert-dispatch' ||
-          item.id === 'respo-alerts.core/%typed-modal-actions#preserves-return-and-extra-state') {
+          item.id === 'respo-alerts.core/PromptPluginNodeCursorState:PromptActions#stateful-dispatch-for-plugins' ||
+          item.id === 'respo-alerts.core/PromptPluginNodeCursorState:PromptActions#stores-callback-across-render' ||
+          item.id === 'respo-alerts.core/TypedAlertPluginState:AlertActions#typed-alert-dispatch' ||
+          item.id === 'respo-alerts.core/TypedModalPluginState:ModalActions#preserves-return-and-extra-state') {
         ownerFeatures.push(':io');
       }
       ownerFeatures.forEach((feature) => features.add(feature));
@@ -447,8 +447,8 @@ test('typed drawer uses caller operations for show and close', () => {
   const opts = c._$n__$M_(c.newTag('render'), (close) => { onClose = close; return comp_modal(c._$n__$M_(), false, () => {}); });
   const updates = [];
   const plugin = use_drawer_with(initial, opts, (cursor, payload) => ({ cursor, payload }));
-  const implSym = Object.getOwnPropertySymbols(_PCT_typed_drawer_actions).find((sym) => typeof _PCT_typed_drawer_actions[sym] === 'object');
-  const method = (name) => _PCT_typed_drawer_actions[implSym][name];
+  const implSym = Object.getOwnPropertySymbols(TypedDrawerState$colonDrawerActions).find((sym) => typeof TypedDrawerState$colonDrawerActions[sym] === 'object');
+  const method = (name) => TypedDrawerState$colonDrawerActions[implSym][name];
   const dispatch = (op) => { updates.push(op); };
   method('show')(plugin, dispatch);
   method('close')(plugin, dispatch);
