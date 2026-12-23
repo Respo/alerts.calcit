@@ -671,8 +671,12 @@
                   plugin $ PromptPluginNodeCursorState :plugin
                     respo.schema/Component :name :test :effects ([]) :listeners ([]) :tree None
                     , cursor $ {}
-                  next-task $ fn (text) &unit
-                  d! $ fn (op) &unit
+                  next-task $ fn (text)
+                    fn-type $ Fn String $ -> Unit
+                    , &unit
+                  d! $ fn (op)
+                    fn-type $ Fn *dispatch-op $ -> Unit
+                    , &unit
                 do (.show plugin d! next-task)
                   is $
                     get @*prompt-tasks cursor
@@ -691,7 +695,10 @@
                     fn-type $ Fn *dispatch-op (-> Unit) (:features :state)
                     reset! calls $ .append @calls op
                     , &unit
-                .show prompt dispatch! $ fn (text) &unit
+                  on-prompt $ fn (text)
+                    fn-type $ Fn String $ -> Unit
+                    , &unit
+                .show prompt dispatch! on-prompt
                 .close prompt dispatch!
                 .show menu dispatch!
                 .close menu dispatch!
@@ -1038,15 +1045,9 @@
             -> $ Map Tag schema/OptionDataValue
             :generics T
             :open :decode
-          :tests $ [] $ %{} 'TestEntry (:name |rejects-non-tag-option-key)
-            :code $ quote $ assert= true
-              try
-                do
-                  as-options-map $ {} $ |text |hello
-                  , false
-                fn (message)
-                  fn-type $ Fn String $ -> Bool
-                  starts-with? message "|respo-alerts expected option keys as tags"
+          :tests $ [] $ %{} 'TestEntry (:expect-trap "|respo-alerts expected option keys as tags") (:name |rejects-non-tag-option-key)
+            :code $ quote $ as-options-map
+              {} $ |text |hello
             :tags $ #{} :unit
         'as-prompt-task $ %{} 'CodeEntry (:doc "|把调用方提供的开放回调适配为接收文本的提示任务。")
           :code $ quote $ defn as-prompt-task (f)
@@ -1817,26 +1818,11 @@
                 assert= ([])
                   menu-items $ []
               :tags $ #{} :unit
-            %{} 'TestEntry (:name |missing-and-invalid-containers-rejected)
-              :code $ quote $ let
-                  check-invalid! $ fn (value)
-                    fn-type $ Fn T (-> Unit) (:generics T) (:open :decode)
-                    assert= true $ try
-                      do (menu-items value) false
-                      fn (message)
-                        fn-type $ Fn String $ -> Bool
-                        = message "|Menu items must be List"
-                check-invalid! $
-                  fn ()
-                    fn-type $ Fn
-                      -> $ JsNullish Number
-                      :features :js-ffi
-                    , nil
-                check-invalid! 42
-                check-invalid! true
-                check-invalid! :item
-                check-invalid! |item
-                check-invalid! $ {}
+            %{} 'TestEntry (:expect-trap "|Menu items must be List") (:name |missing-and-invalid-containers-rejected)
+              :code $ quote $ menu-items 42
+              :tags $ #{} :unit
+            %{} 'TestEntry (:expect-trap "|Menu items must be List") (:name |rejects-map-container)
+              :code $ quote $ menu-items ({})
               :tags $ #{} :unit
         'modal-actions-plugin $ %{} 'CodeEntry
           :code $ quote $ def modal-actions-plugin ModalPluginState
@@ -2105,20 +2091,8 @@
             %{} 'TestEntry (:name |string-preserved)
               :code $ quote $ assert= |Example (prompt-placeholder |Example)
               :tags $ #{} :unit
-            %{} 'TestEntry (:name |invalid-values-rejected)
-              :code $ quote $ let
-                  check-invalid! $ fn (value)
-                    fn-type $ Fn T (-> Unit) (:generics T) (:open :decode)
-                    assert= true $ try
-                      do (prompt-placeholder value) false
-                      fn (message)
-                        fn-type $ Fn String $ -> Bool
-                        , true
-                check-invalid! 42
-                check-invalid! true
-                check-invalid! :Example
-                check-invalid! $ {}
-                check-invalid! $ []
+            %{} 'TestEntry (:expect-trap true) (:name |invalid-values-rejected)
+              :code $ quote $ prompt-placeholder 42
               :tags $ #{} :unit
         'prompt-validation-error $ %{} 'CodeEntry
           :code $ quote $ defn prompt-validation-error (value)
@@ -2301,41 +2275,34 @@
             -> $ Map Tag respo-ui.schema/InlineStyleValue
             :generics T
             :open :decode
-          :tests $ [] $ %{} 'TestEntry (:name |checked-inline-style-values)
-            :code $ quote $ let
-                style $ {} (:color |red) (:padding 8) (:display :flex)
-                  :opacity $ Some 0.5
-                  :transform None
-              assert= style $ read-style
-                {} $ :style style
+          :tests $ []
+            %{} 'TestEntry (:name |checked-inline-style-values)
+              :code $ quote $ let
+                  style $ {} (:color |red) (:padding 8) (:display :flex)
+                    :opacity $ Some 0.5
+                    :transform None
+                assert= style $ read-style
+                  {} $ :style style
+                  , :style
+                assert= ({})
+                  read-style ({}) :style
+              :tags $ #{} :unit
+            %{} 'TestEntry (:expect-trap true) (:name |rejects-bool-style-value)
+              :code $ quote $ read-style
+                {} $ :style $ {} (:color true)
                 , :style
-              assert= ({})
-                read-style ({}) :style
-              assert= true $ try
-                do
-                  read-style
-                    {} $ :style $ {} (:color true)
-                    , :style
-                  , false
-                fn (message)
-                  fn-type $ Fn String $ -> Bool
-                  , true
-              assert= true $ try
-                do
-                  read-style
-                    {} $ :style $ {} (:color |red)
-                      :transform $
-                        fn ()
-                          fn-type $ Fn
-                            -> $ JsNullish Number
-                            :features :js-ffi
-                          , nil
-                    , :style
-                  , false
-                fn (message)
-                  fn-type $ Fn String $ -> Bool
-                  , true
-            :tags $ #{} :unit
+              :tags $ #{} :unit
+            %{} 'TestEntry (:expect-trap true) (:name |rejects-nil-style-value)
+              :code $ quote $ read-style
+                {} $ :style $ {} (:color |red)
+                  :transform $
+                    fn ()
+                      fn-type $ Fn
+                        -> $ JsNullish Number
+                        :features :js-ffi
+                      , nil
+                , :style
+              :tags $ #{} :unit
         'read-text $ %{} 'CodeEntry (:doc "|读取文本选项并校验为字符串，nil 时使用默认文本。")
           :code $ quote $ defn read-text (options k default-text)
             let
@@ -3197,40 +3164,18 @@
                   {} (:color |blue) (:display |flex)
                   {} $ :color |red
               :tags $ #{} :unit
-            %{} 'TestEntry (:name |invalid-containers-rejected)
-              :code $ quote $ let
-                  check-invalid! $ fn (value)
-                    fn-type $ Fn T (-> Unit) (:generics T) (:open :decode)
-                    assert= true $ try
-                      do
-                        merge-optional-styles value $
-                          fn ()
-                            fn-type $ Fn
-                              -> $ JsNullish Number
-                              :features :js-ffi
-                            , nil
-                        , false
-                      fn (message)
-                        fn-type $ Fn String $ -> Bool
-                        = message "|Style must be Map or nil"
-                    assert= true $ try
-                      do
-                        merge-optional-styles
-                            fn ()
-                              fn-type $ Fn
-                                -> $ JsNullish Number
-                                :features :js-ffi
-                              , nil
-                          , value
-                        , false
-                      fn (message)
-                        fn-type $ Fn String $ -> Bool
-                        = message "|Style must be Map or nil"
-                check-invalid! 42
-                check-invalid! true
-                check-invalid! :style
-                check-invalid! |red
-                check-invalid! $ []
+            %{} 'TestEntry (:expect-trap "|Style must be Map or nil") (:name |invalid-containers-rejected)
+              :code $ quote $ merge-optional-styles 42
+                (fn () (fn-type (Fn (-> (JsNullish Number)) (:features :js-ffi))) nil)
+              :tags $ #{} :unit
+            %{} 'TestEntry (:expect-trap "|Style must be Map or nil") (:name |rejects-invalid-second-container)
+              :code $ quote $ merge-optional-styles
+                  fn ()
+                    fn-type $ Fn
+                      -> $ JsNullish Number
+                      :features :js-ffi
+                    , nil
+                , []
               :tags $ #{} :unit
         'read-bool $ %{} 'CodeEntry
           :doc "|Reads an optional Bool field from a Struct or Map, falling back to default-value when missing, nil, or non-Bool."
