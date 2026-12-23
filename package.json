@@ -8,5 +8,5 @@
     "@calcit/procs": "0.78.0"
   },
   "packageManager": "yarn@4.18.0",
-  "version": "0.14.35"
+  "version": "0.14.36"
 }

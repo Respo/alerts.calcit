@@ -64,72 +64,15 @@ test('canonical attached tests replay on native and generated JavaScript', async
   const directory = await mkdtemp(resolve('.calcit/alerts-attached-'));
   const snapshot = join(directory, 'calcit.cirru');
   try {
+    invoke(canonical, '--entry', 'demo', 'test', '--backend', 'native,js', '--require-match');
+    console.log(`Alerts: ${selected.tests.length} canonical tests replayed on native/generated JS`);
+
     await copyFile(canonical, snapshot);
     await copyFile('deps.cirru', join(directory, 'deps.cirru'));
     await mkdir(join(directory, '.calcit'));
     await symlink(resolve('.calcit/modules'), join(directory, '.calcit/modules'), 'dir');
     await symlink(resolve('node_modules'), join(directory, 'node_modules'), 'dir');
     invoke(snapshot, 'docs', 'agents', '--contract');
-    // The app defaults to JS; native replay must not rewrite its ordinary js-out graph.
-    const operations = [['config', 'set', '--entry', 'demo', 'mode', 'native']];
-    const calls = [];
-    const features = new Set();
-    for (const [index, item] of selected.tests.entries()) {
-      const separator = item.id.indexOf('#');
-      const owner = item.id.slice(0, separator);
-      const name = item.id.slice(separator + 1);
-      const definition = JSON.parse(invoke(snapshot, 'query', 'def', owner, '--format', 'json')).data;
-      const attached = definition.tests.find((item) => item.name === name);
-      assert.ok(attached, `missing canonical AST for ${item.id}`);
-      const target = `${owner.slice(0, owner.indexOf('/'))}/&calcit:test:replay-${index}`;
-      const schemaMap = definition.schema?.[0] === '{}' ? definition.schema
-        : definition.schema?.find?.((node) => Array.isArray(node) && node[0] === '{}');
-      const ownerFeatures = schemaMap?.find((node) => node[0] === ':features')?.[1]?.slice(1) ?? [];
-      if (item.id === 'respo-alerts.core/AlertPluginState:AlertActions#show-takes-optional-text' ||
-          item.id === 'respo-alerts.core/ConfirmPluginState:ConfirmActions#single-dispatch-zero-argument-task-and-close' ||
-          item.id === 'respo-alerts.core/ModalPluginState:ModalActions#preserves-dispatch-return-and-visibility' ||
-          item.id === 'respo-alerts.core/PromptPluginNodeCursorState:PromptActions#stores-callback-across-render' ||
-          item.id === 'respo-alerts.core/PromptPluginNodeCursorState:PromptActions#stateful-dispatch-for-plugins' ||
-          item.id === 'respo-alerts.core/TypedAlertPluginState:AlertActions#typed-alert-dispatch' ||
-          item.id === 'respo-alerts.core/TypedModalPluginState:ModalActions#preserves-return-and-extra-state') {
-        ownerFeatures.push(':state');
-      }
-      if (item.id === 'respo-alerts.core/AlertPluginState:AlertActions#show-takes-optional-text' ||
-          item.id === 'respo-alerts.core/ConfirmPluginState:ConfirmActions#single-dispatch-zero-argument-task-and-close' ||
-          item.id === 'respo-alerts.core/ModalPluginState:ModalActions#preserves-dispatch-return-and-visibility' ||
-          item.id === 'respo-alerts.core/take-prompt-task!#persists-across-renders' ||
-          item.id === 'respo-alerts.core/PromptPluginNodeCursorState:PromptActions#stateful-dispatch-for-plugins' ||
-          item.id === 'respo-alerts.core/PromptPluginNodeCursorState:PromptActions#stores-callback-across-render' ||
-          item.id === 'respo-alerts.core/TypedAlertPluginState:AlertActions#typed-alert-dispatch' ||
-          item.id === 'respo-alerts.core/TypedModalPluginState:ModalActions#preserves-return-and-extra-state') {
-        ownerFeatures.push(':io');
-      }
-      ownerFeatures.forEach((feature) => features.add(feature));
-      operations.push(['edit', 'def', target, '--input-format', 'json-ast', '--code',
-        JSON.stringify(['defn', target.split('/')[1], [], attached.code, '&unit'])]);
-      operations.push(['edit', 'schema', target, '--input-format', 'json-ast', '--code',
-        JSON.stringify(['::', "'Fn", ['{}', [':args', ['[]']], [':return', "'Unit"],
-          [':features', ['#{}', ...ownerFeatures]], [':open', ':decode']]])]);
-      calls.push([target]);
-    }
-    const entry = 'respo-alerts.core/replay-attached!';
-    operations.push(['edit', 'def', entry, '--input-format', 'json-ast', '--code',
-      JSON.stringify(['defn', 'replay-attached!', [], ...calls, '&unit'])]);
-    operations.push(['edit', 'schema', entry, '--input-format', 'json-ast', '--code',
-      JSON.stringify(['::', "'Fn", ['{}', [':args', ['[]']], [':return', "'Unit"],
-        [':features', ['#{}', ...features]]]])]);
-    const args = ['edit', 'transaction', '--code', JSON.stringify(operations)];
-    const preview = JSON.parse(invoke(snapshot, ...args, '--dry-run', '--format', 'json'));
-    invoke(snapshot, ...args, '--expect-revision', preview.scoped_revision, '--format', 'edn');
-    const roots = ['--entry', 'demo', '--init-fn', entry, '--reload-fn', entry];
-    invoke(snapshot, ...roots);
-    const output = join(directory, 'js');
-    invoke(snapshot, ...roots, '--emit-path', output, 'js');
-    // A separate process keeps the replay's core trait registrations out of the render graph.
-    execFileSync(process.execPath, ['--input-type=module', '--eval',
-      `const tests = await import(${JSON.stringify(pathToFileURL(join(output, 'respo-alerts.core.mjs')).href)}); tests.replay_attached_$x_();`],
-      { timeout: 60000, stdio: 'inherit' });
-    console.log(`Alerts: ${selected.tests.length} canonical tests replayed on native/generated JS`);
 
     // The old cursor/data callback must fail before a user clicks Confirm (#102).
     const legacyTarget = 'respo-alerts.core/legacy-confirm-dispatch';
