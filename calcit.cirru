@@ -169,7 +169,7 @@
                         -> Unit
                         :features :io :state
                       .show confirm-prompt-plugin d! $ fn (text)
-                        fn-type $ Fn String $ -> Unit
+                        fn-type $ Fn String (-> Unit) (:features :io :state)
                         .show-with-text confirm-plugin d! (str "|Confirmed: " text)
                           fn () $ println |after-confirmed
                       , &unit
@@ -177,20 +177,20 @@
                   button $ {} (:inner-text "|show prompt") (:class-name css/button)
                     :on-click $ dispatch-fn (e d!)
                       .show prompt-plugin d! $ fn (text)
-                        fn-type $ Fn String $ -> Unit
+                        fn-type $ Fn String (-> Unit) (:features :io :state)
                         println "|read from prompt" $ to-lispy-string text
                   space-x 8
                   button $ {} (:inner-text "|show multilines prompt") (:class-name css/button)
                     :on-click $ dispatch-fn (e d!)
                       .show prompt-multilines-plugin d! $ fn (text)
-                        fn-type $ Fn String $ -> Unit
+                        fn-type $ Fn String (-> Unit) (:features :io :state)
                         println "|read from prompt" $ to-lispy-string text
                   space-x 8
                   comp-trigger (.show? prompt-validation-plugin)
                     button $ {} (:inner-text "|show validated prompt") (:class-name css/button)
                       :on-click $ dispatch-fn (e d!)
                         .show prompt-validation-plugin d! $ fn (text)
-                          fn-type $ Fn String $ -> Unit
+                          fn-type $ Fn String (-> Unit) (:features :io :state)
                           println "|read from prompt" $ to-lispy-string text
                     {}
                 .render alert-plugin
@@ -334,13 +334,13 @@
             .render $ Fn Self $ -> respo.schema/Component
             .show $ Fn Self
               Fn *dispatch-op (-> Unit) (:features :io :state)
-              Fn $ -> Unit
+              Fn (-> Unit) (:features :io :state)
               -> Unit
               :features :io :state
             .show-with-text $ Fn Self
               Fn *dispatch-op (-> Unit) (:features :io :state)
               , String
-                Fn $ -> Unit
+                Fn (-> Unit) (:features :io :state)
                 -> Unit
                 :features :io :state
             .close $ Fn Self
@@ -363,28 +363,28 @@
             .show $ fn (self d! next-task)
               fn-type $ Fn ConfirmPluginState
                 Fn *dispatch-op (-> Unit) (:features :io :state)
-                Fn $ -> Unit
+                Fn (-> Unit) (:features :io :state)
                 -> Unit
                 :features :io :state
               match self $
                 :plugin node cursor state
                 do
                   store-prompt-task! cursor $ as-prompt-task $ fn (ignored)
-                    fn-type $ Fn String $ -> Unit
+                    fn-type $ Fn String (-> Unit) (:features :io :state)
                     next-task
                   d! $ make-states-op cursor $ -> (as-state-map state) (&map:assoc :show? true) (&map:assoc :text |)
             .show-with-text $ fn (self d! text next-task)
               fn-type $ Fn ConfirmPluginState
                 Fn *dispatch-op (-> Unit) (:features :io :state)
                 , String
-                  Fn $ -> Unit
+                  Fn (-> Unit) (:features :io :state)
                   -> Unit
                   :features :io :state
               match self $
                 :plugin node cursor state
                 do
                   store-prompt-task! cursor $ as-prompt-task $ fn (ignored)
-                    fn-type $ Fn String $ -> Unit
+                    fn-type $ Fn String (-> Unit) (:features :io :state)
                     next-task
                   d! $ make-states-op cursor $ -> (as-state-map state) (&map:assoc :show? true) (&map:assoc :text text)
             .close $ fn (self d!)
@@ -786,28 +786,28 @@
             .show $ fn (self d! next-task)
               fn-type $ Fn TypedConfirmPluginState
                 Fn *dispatch-op (-> Unit) (:features :io :state)
-                Fn $ -> Unit
+                Fn (-> Unit) (:features :io :state)
                 -> Unit
                 :features :io :state
               match self $
                 :plugin node cursor state state-op
                 do
                   store-prompt-task! cursor $ as-prompt-task $ fn (ignored)
-                    fn-type $ Fn String $ -> Unit
+                    fn-type $ Fn String (-> Unit) (:features :io :state)
                     next-task
                   d! $ state-op cursor $ -> (as-state-map state) (&map:assoc :show? true) (&map:assoc :text |)
             .show-with-text $ fn (self d! text next-task)
               fn-type $ Fn TypedConfirmPluginState
                 Fn *dispatch-op (-> Unit) (:features :io :state)
                 , String
-                  Fn $ -> Unit
+                  Fn (-> Unit) (:features :io :state)
                   -> Unit
                   :features :io :state
               match self $
                 :plugin node cursor state state-op
                 do
                   store-prompt-task! cursor $ as-prompt-task $ fn (ignored)
-                    fn-type $ Fn String $ -> Unit
+                    fn-type $ Fn String (-> Unit) (:features :io :state)
                     next-task
                   d! $ state-op cursor $ -> (as-state-map state) (&map:assoc :show? true) (&map:assoc :text text)
             .close $ fn (self d!)
@@ -1933,6 +1933,7 @@
                   fn-type $ Fn
                     Fn *dispatch-op (-> Unit) (:features :io :state)
                     -> Unit
+                    :features :io :state
                   let
                       result $ validate-prompt-text options text
                     if
@@ -1960,6 +1961,7 @@
                           fn-type $ Fn respo.schema/RespoEvent
                             Fn *dispatch-op (-> Unit) (:features :io :state)
                             -> Unit
+                            :features :io :state
                           on-close! d!
                           write-state! cursor ({}) d!
                       div
@@ -1976,6 +1978,7 @@
                                 fn-type $ Fn respo.schema/RespoEvent
                                   Fn *dispatch-op (-> Unit) (:features :io :state)
                                   -> Unit
+                                  :features :io :state
                                 write-state! cursor
                                   &map:assoc (as-state-map state) :text $ :text $ read-dom-prompt-event e
                                   , d!
@@ -1984,6 +1987,7 @@
                                   fn-type $ Fn respo.schema/RespoEvent
                                     Fn *dispatch-op (-> Unit) (:features :io :state)
                                     -> Unit
+                                    :features :io :state
                                   let
                                       event-info $ read-dom-prompt-event e
                                       action $ prompt-key-action event-info $ if
@@ -2041,12 +2045,14 @@
                                 fn-type $ Fn respo.schema/RespoEvent
                                   Fn *dispatch-op (-> Unit) (:features :io :state)
                                   -> Unit
+                                  :features :io :state
                                 check-submit! d!
                             <> $ read-text options :button-text |Finish
                       comp-esc-listener show? $ fn (d!)
                         fn-type $ Fn
                           Fn *dispatch-op (-> Unit) (:features :io :state)
                           -> Unit
+                          :features :io :state
                         on-close! d!
                         write-state! cursor ({}) d!
                     []
