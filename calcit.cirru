@@ -3,11 +3,11 @@
   :about "|Machine-generated snapshot. Do not edit directly — changes will be overwritten. Use `calcit query` to inspect and `calcit edit`/`calcit tree` to modify. Run `calcit docs agents --contract` before mutations; use `--full` for first orientation or changed contract digest. Manual edits must follow format and schema conventions, then run `calcit edit format`."
   :package |respo-alerts
   :entries $ {}
-    :default $ {} (:description "|Library entry without dev-only Reel dependency") (:init-fn 'respo-alerts.core/library-smoke!) (:mode :js) (:reload-fn 'respo-alerts.core/library-smoke!) (:target :browser)
-      :modules $ [] |respo.calcit/ |respo-ui.calcit/ |js-ffi/
+    :default $ {} (:description "|Library entry without dev-only Reel dependency") (:init-fn 'respo-alerts.core/library-smoke!) (:reload-fn 'respo-alerts.core/library-smoke!) (:target :browser)
+      :modules $ []
       :type-slots $ {} $ :dispatch-op 'respo-alerts.schema/Op
-    :demo $ {} (:description "|Demo application with Reel devtools") (:init-fn 'respo-alerts.main/main!) (:mode :js) (:reload-fn 'respo-alerts.main/reload!) (:target :browser)
-      :modules $ [] |respo.calcit/ |respo-ui.calcit/ |reel.calcit/ |js-ffi/
+    :demo $ {} (:description "|Demo application with Reel devtools") (:init-fn 'respo-alerts.main/main!) (:reload-fn 'respo-alerts.main/reload!) (:target :browser)
+      :modules $ [] |reel.calcit/
       :type-slots $ {} $ :dispatch-op 'respo-alerts.schema/Op
   :files $ {}
     'respo-alerts.comp.container $ %{} 'FileEntry
