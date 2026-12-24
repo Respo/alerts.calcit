@@ -2,6 +2,8 @@
 
 > Respo alert/prompt/confirm/modal helpers for calcit-js.
 
+Browse source in [Calcit Viewer](https://repo.calcit-lang.org/calcit-viewer/?repo=Respo/alerts.calcit).
+
 ### 0.14.22 / Calcit 0.62.0-alpha.6
 
 使用 Calcit / `@calcit/procs` 0.62.0-alpha.6、Respo 0.20.13、UI 0.16.15、JS FFI 0.2.44 和演示用 Reel 0.11.21；升级后重新安装依赖并生成 JS。
