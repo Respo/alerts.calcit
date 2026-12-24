@@ -2,7 +2,7 @@
 
 > Respo alert/prompt/confirm/modal helpers for calcit-js.
 
-Browse source in [Calcit Viewer](https://repo.calcit-lang.org/calcit-viewer/?repo=Respo/alerts.calcit).
+Browse source in <a href="https://repo.calcit-lang.org/calcit-viewer/?repo=Respo/alerts.calcit" target="_blank" rel="noopener noreferrer">Calcit Viewer</a>.
 
 ### 0.14.22 / Calcit 0.62.0-alpha.6
 
