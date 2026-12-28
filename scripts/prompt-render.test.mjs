@@ -5,7 +5,10 @@ import { copyFile, mkdir, mkdtemp, readFile, rm, symlink } from 'node:fs/promise
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import * as c from '../js-out/calcit.core.mjs';
-import { comp_prompt_modal, comp_prompt_modal_with, comp_modal_menu, comp_confirm_modal, comp_modal, comp_drawer, comp_alert_modal, use_alert_with, use_modal_with, use_modal_menu_with, use_drawer_with, TypedDrawerState$colonDrawerActions, read_state_cursor, read_prompt_event, legacy_truthy_$q_ } from '../js-out/respo-alerts.core.mjs';
+import { comp_prompt_modal, comp_prompt_modal_with, comp_modal_menu, comp_confirm_modal, comp_modal, comp_drawer, comp_alert_modal, use_alert, use_confirm, use_prompt, use_modal, use_drawer, use_alert_with, use_modal_with, use_modal_menu_with, use_drawer_with, alert_options, confirm_options, prompt_options, modal_options, drawer_options, AlertPluginState$colonAlertActions, AlertPluginState$colonRespoPlugin, ConfirmPluginState$colonConfirmActions, ConfirmPluginState$colonRespoPlugin, PromptPluginNodeCursorState$colonPromptActions, PromptPluginNodeCursorState$colonRespoPlugin, ModalPluginState$colonOverlayOps, ModalPluginState$colonRespoPlugin, DrawerPluginState$colonOverlayOps, DrawerPluginState$colonRespoPlugin, TypedDrawerState$colonDrawerActions, read_state_cursor, read_prompt_event, legacy_truthy_$q_ } from '../js-out/respo-alerts.core.mjs';
+import { PromptOptions$colonDialogTitleOptionOps, PromptOptions$colonPromptOptionOps, ConfirmOptions$colonDialogTextOptionOps, ModalOptions$colonDialogTitleOptionOps, ModalOptions$colonDialogStyleOptionOps, DrawerOptions$colonDialogTitleOptionOps } from '../js-out/respo-alerts.schema.mjs';
+import { bind_states_op } from '../js-out/respo.hooks.mjs';
+import { data_states as branch_states } from '../js-out/respo.core.mjs';
 import { comp_trigger } from '../js-out/respo-alerts.trigger.mjs';
 import { make_string } from '../js-out/respo.render.html.mjs';
 import { RespoEvent } from '../js-out/respo.schema.mjs';
@@ -514,4 +517,106 @@ test('typed modal menu handles selection, Clear (nil), close dispatch, invalid :
   assert.throws(() => eventHandler(findClick(missingPlugin.fields[0], '>Clear<'))({}, dispatch), /:on-result to be a function/);
   const throwingComponent = comp_modal_menu(missingResultOpts, true, () => {}, () => { throw new Error('boom-select'); });
   assert.throws(() => eventHandler(findClick(throwingComponent, '>Main<'))({}, dispatch), /boom-select/);
+});
+
+test('polymorphic bind-states-op, nominal options, .ui, OverlayOps, and .ask! work end-to-end across hooks', () => {
+  const implMethod = (implObj, name) => {
+    const sym = Object.getOwnPropertySymbols(implObj).find((s) => typeof implObj[s] === 'object');
+    return implObj[sym][name];
+  };
+  let treeData = c.parse_cirru_edn('{}');
+  const ops = [];
+  const stateOp = (cursor, payload) => ({ kind: 'custom-op', cursor, payload });
+  const dispatch = (op) => {
+    ops.push(op);
+    assert.equal(op.kind, 'custom-op', 'standard hooks must dispatch through bound state-op');
+    const keys = [...op.cursor];
+    const rebuild = (map, idx) => {
+      const base = map ?? c._$n__$M_();
+      if (idx === keys.length) {
+        const next = new Map(base);
+        next.set(c.newTag('data'), op.payload);
+        return next;
+      }
+      const key = keys[idx];
+      const next = new Map(base);
+      next.set(key, rebuild(base.get?.(key), idx + 1));
+      return next;
+    };
+    treeData = rebuild(treeData, 0);
+  };
+  const rootStates = () => bind_states_op(treeData, stateOp);
+
+  // 1. Prompt with nominal prompt-options + .ask! dynamic initial value + .ui
+  const promptResults = [];
+  let pOpts = implMethod(PromptOptions$colonDialogTitleOptionOps, 'with-title')(prompt_options(), 'Rename Item');
+  pOpts = implMethod(PromptOptions$colonPromptOptionOps, 'with-placeholder')(pOpts, 'Enter new name');
+  let promptPlugin = use_prompt(branch_states(rootStates(), c.newTag('prompt')), pOpts);
+  implMethod(PromptPluginNodeCursorState$colonPromptActions, 'ask!')(promptPlugin, dispatch, 'row-42-initial', (text, d) => {
+    promptResults.push([text, d === dispatch]);
+  });
+  promptPlugin = use_prompt(branch_states(rootStates(), c.newTag('prompt')), pOpts);
+  const promptUi = implMethod(PromptPluginNodeCursorState$colonRespoPlugin, 'ui')(promptPlugin);
+  assert.match(make_string(promptUi), /value="row-42-initial"/);
+  assert.match(make_string(promptUi), /placeholder="Enter new name"/);
+  eventHandler(findElement(promptUi, 'input'), 'input')(c.parse_cirru_edn('{} (:type :input) (:value |row-42-updated)'), dispatch);
+  promptPlugin = use_prompt(branch_states(rootStates(), c.newTag('prompt')), pOpts);
+  eventHandler(findElement(implMethod(PromptPluginNodeCursorState$colonRespoPlugin, 'ui')(promptPlugin), 'button'))({}, dispatch);
+  assert.deepEqual(promptResults, [['row-42-updated', true]]);
+
+  // 2. Confirm with nominal confirm-options + .ask! (confirmed? = true and confirmed? = false)
+  const confirmResults = [];
+  const cOpts = implMethod(ConfirmOptions$colonDialogTextOptionOps, 'with-text')(confirm_options(), 'Default confirm?');
+  let confirmPlugin = use_confirm(branch_states(rootStates(), c.newTag('confirm')), cOpts);
+  implMethod(ConfirmPluginState$colonConfirmActions, 'ask!')(confirmPlugin, dispatch, 'Delete row 42?', (confirmed, d) => {
+    confirmResults.push([confirmed, d === dispatch]);
+  });
+  confirmPlugin = use_confirm(branch_states(rootStates(), c.newTag('confirm')), cOpts);
+  const confirmUi1 = implMethod(ConfirmPluginState$colonRespoPlugin, 'ui')(confirmPlugin);
+  assert.match(make_string(confirmUi1), /Delete row 42\?/);
+  eventHandler(findElement(confirmUi1, 'button'))(c.parse_cirru_edn('{} (:type :click)'), dispatch);
+  assert.deepEqual(confirmResults, [[true, true]]);
+
+  // Cancel confirm via backdrop click -> delivers confirmed? = false
+  implMethod(ConfirmPluginState$colonConfirmActions, 'ask!')(confirmPlugin, dispatch, 'Cancel row 42?', (confirmed, d) => {
+    confirmResults.push([confirmed, d === dispatch]);
+  });
+  confirmPlugin = use_confirm(branch_states(rootStates(), c.newTag('confirm')), cOpts);
+  const confirmBackdrop = childElement(rootElement(implMethod(ConfirmPluginState$colonRespoPlugin, 'ui')(confirmPlugin)), 0);
+  eventHandler(confirmBackdrop)({}, dispatch);
+  assert.deepEqual(confirmResults, [[true, true], [false, true]]);
+
+  // 3. Alert with nominal alert-options + .ask!
+  const alertResults = [];
+  let alertPlugin = use_alert(branch_states(rootStates(), c.newTag('alert')), alert_options());
+  implMethod(AlertPluginState$colonAlertActions, 'ask!')(alertPlugin, dispatch, 'Saved row 42!', (d) => {
+    alertResults.push(d === dispatch);
+  });
+  alertPlugin = use_alert(branch_states(rootStates(), c.newTag('alert')), alert_options());
+  const alertUi = implMethod(AlertPluginState$colonRespoPlugin, 'ui')(alertPlugin);
+  assert.match(make_string(alertUi), /Saved row 42!/);
+  eventHandler(findElement(alertUi, 'button'))(c._$n__$M_(), dispatch);
+  assert.deepEqual(alertResults, [true]);
+
+  // 4. Modal & Drawer with nominal options + OverlayOps (.open?, .open!, .close!, .toggle!) + .ui
+  let mOpts = implMethod(ModalOptions$colonDialogTitleOptionOps, 'with-title')(modal_options(), 'Polymorphic Modal');
+  mOpts = implMethod(ModalOptions$colonDialogStyleOptionOps, 'with-card-style')(mOpts, c.parse_cirru_edn('{} (:width 420)'));
+  let modalPlugin = use_modal(branch_states(rootStates(), c.newTag('modal')), mOpts);
+  assert.equal(implMethod(ModalPluginState$colonOverlayOps, 'open?')(modalPlugin), false);
+  implMethod(ModalPluginState$colonOverlayOps, 'open!')(modalPlugin, dispatch);
+  modalPlugin = use_modal(branch_states(rootStates(), c.newTag('modal')), mOpts);
+  assert.equal(implMethod(ModalPluginState$colonOverlayOps, 'open?')(modalPlugin), true);
+  assert.match(make_string(implMethod(ModalPluginState$colonRespoPlugin, 'ui')(modalPlugin)), /Polymorphic Modal/);
+  assert.match(make_string(implMethod(ModalPluginState$colonRespoPlugin, 'ui')(modalPlugin)), /width:420px/);
+  implMethod(ModalPluginState$colonOverlayOps, 'close!')(modalPlugin, dispatch);
+  modalPlugin = use_modal(branch_states(rootStates(), c.newTag('modal')), mOpts);
+  assert.equal(implMethod(ModalPluginState$colonOverlayOps, 'open?')(modalPlugin), false);
+
+  const dOpts = implMethod(DrawerOptions$colonDialogTitleOptionOps, 'with-title')(drawer_options(), 'Polymorphic Drawer');
+  let drawerPlugin = use_drawer(branch_states(rootStates(), c.newTag('drawer')), dOpts);
+  implMethod(DrawerPluginState$colonOverlayOps, 'toggle!')(drawerPlugin, dispatch);
+  drawerPlugin = use_drawer(branch_states(rootStates(), c.newTag('drawer')), dOpts);
+  assert.equal(implMethod(DrawerPluginState$colonOverlayOps, 'open?')(drawerPlugin), true);
+  assert.match(make_string(implMethod(DrawerPluginState$colonRespoPlugin, 'ui')(drawerPlugin)), /Polymorphic Drawer/);
+  assert.ok(ops.length > 0);
 });

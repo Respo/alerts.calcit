@@ -4,6 +4,14 @@
 
 Browse source in <a href="https://repo.calcit-lang.org/calcit-viewer/?repo=Respo/alerts.calcit" target="_blank" rel="noopener noreferrer">Calcit Viewer</a>.
 
+### 0.15.0 / 多态弹层 Hooks 与具名选项（Respo 0.21.0）
+
+配对 Calcit `>=0.80.1`、`Respo/respo.calcit` **0.21.0**、`Respo/respo-ui.calcit` **0.17.0**、JS-FFI `0.2.55` 与演示用 `Respo/reel.calcit` **0.12.0**，在不破坏既有调用方的前提下完成多态弹层升级：
+
+- **统一 `state-op` 状态派发**：`use-alert`、`use-confirm`、`use-prompt`（含 `comp-prompt-modal`）、`use-modal`、`use-drawer`、`use-modal-menu` 现通过 `respo.hooks/build-states-op` / `respo.hooks/dispatch-state!` 解析状态操作。在根节点用 `respo.hooks/bind-states-op`、`reel.typed/bind-reel-states` 或 `respo.hooks/register-states-op!` 绑定一次具名 `Op` 后，子组件可直接调用标准 `use-*` hooks 而无需 `use-*-with`；未绑定的应用自动回退到 `:states` 操作，`use-*-with` 也保持完全兼容。
+- **`respo.hooks/RespoPlugin`、`OverlayOps` 与动态 `.ask!`**：全部 12 个插件返回类型均实现 `respo.hooks/RespoPlugin`（`.ui`，原有 `.render` 继续保留）；Modal 与 Drawer 插件同时实现 `respo.hooks/OverlayOps`（`.open?`、`.open!`、`.close!`、`.toggle!`，原有 `.show` / `.close` / `.show?` 继续保留）；`AlertActions`、`ConfirmActions`、`PromptActions` 新增 `.ask!`，支持在点击时直接传入动态提示文本或初始值与带 `d!` 的回调（Alert `(fn (d!) ...)`、Confirm `(fn (confirmed? d!) ...)`、Prompt `(fn (text d!) ...)`），原有 `.show` / `.show-with-text` 保持不变。
+- **具名选项结构体与链式构造器**：在 `respo-alerts.schema` 与 `respo-alerts.core` 提供实现 `Emptyable` 的 `AlertOptions`、`ConfirmOptions`、`PromptOptions`、`ModalOptions`、`DrawerOptions`、`ModalMenuOptions` 及构造函数 `alert-options`、`confirm-options`、`prompt-options`、`modal-options`、`drawer-options`、`modal-menu-options` 与 `.with-title`、`.with-text`、`.with-placeholder`、`.with-initial`、`.with-button-text`、`.with-card-style`、`.with-backdrop-style`、`.with-validator`、`.with-render` 等链式方法；所有选项读取边界同时兼容具名 `defstruct` 与既有 `Map`。
+
 ### 0.14.22 / Calcit 0.62.0-alpha.6
 
 使用 Calcit / `@calcit/procs` 0.62.0-alpha.6、Respo 0.20.13、UI 0.16.15、JS FFI 0.2.44 和演示用 Reel 0.11.21；升级后重新安装依赖并生成 JS。
