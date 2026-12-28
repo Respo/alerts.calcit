@@ -704,6 +704,16 @@
                 (:plugin node _cursor _state) node
                 (:bound node _cursor _state _bound) node
           :schema $ quote Impl
+        'KeydownListenerMap $ %{} 'CodeEntry
+          :code $ quote $ deftrait KeydownListenerMap
+            .get $ Fn KeydownListenerMap respo.dom/DomElement $ ->
+              JsNullish $ Fn browser/EventHost (-> Unit) (:features :io :js-ffi :state)
+            .set $ Fn KeydownListenerMap respo.dom/DomElement
+              Fn browser/EventHost (-> Unit) (:features :io :js-ffi :state)
+              -> KeydownListenerMap
+            .delete $ Fn KeydownListenerMap respo.dom/DomElement $ -> Bool
+          :ffi $ {} (:backend :js) (:kind :external-object) (:target :browser)
+          :schema $ quote Trait
         'ModalActions $ %{} 'CodeEntry
           :code $ quote $ deftrait ModalActions
             .render $ Fn Self $ -> respo.schema/Component
@@ -2371,7 +2381,7 @@
             match action
               :mount $ let
                   listener $ fn (event)
-                    fn-type $ Fn browser/EventHost $ -> Unit
+                    fn-type $ Fn browser/EventHost (-> Unit) (:features :io :js-ffi :state)
                     if
                       =
                         browser/keyboard-event-key $ browser/keyboard-event-host event
@@ -2381,13 +2391,25 @@
                         , &unit
                       , &unit
                 browser/add-event-listener! |keydown listener
-                calcit.js/aset el |_listener listener
+                match keydown-listeners
+                  (:some store)
+                    &let
+                      _ $ store .set el listener
+                      , &unit
+                  (:none) &unit
                 , &unit
-              :unmount $ let
-                  listener $ browser/event-listener-host $ calcit.js/aget el |_listener
-                browser/remove-event-listener! |keydown listener
-                calcit.js/js-delete el |_listener
-                , &unit
+              :unmount $ match keydown-listeners
+                (:some store)
+                  match
+                    js-nullish->option $ store .get el
+                    (:some listener)
+                      do (browser/remove-event-listener! |keydown listener)
+                        &let
+                          _ $ store .delete el
+                          , &unit
+                        , &unit
+                    (:none) &unit
+                (:none) &unit
               _ &unit
           :schema $ quote $ Fn (-> respo.schema/Effect) (:features :js-ffi)
         'effect-select $ %{} 'CodeEntry
@@ -2513,6 +2535,9 @@
               (:none)
                 assert-type ({}) respo.schema/States
           :schema $ quote $ Fn State (-> respo.schema/States) (:generics State)
+        'keydown-listeners $ %{} 'CodeEntry
+          :code $ quote $ def keydown-listeners (make-keydown-listener-map)
+          :schema $ quote $ Option KeydownListenerMap
         'legacy-truthy? $ %{} 'CodeEntry
           :code $ quote $ defn legacy-truthy? (value)
             if (js-nullish? value) false $ match (try-decode-map-as value Bool)
@@ -2548,6 +2573,12 @@
           :tests $ [] $ %{} 'TestEntry (:name |runs-without-reel)
             :code $ quote $ assert= &unit (library-smoke!)
             :tags $ #{} :unit
+        'make-keydown-listener-map $ %{} 'CodeEntry
+          :code $ quote $ defn make-keydown-listener-map ()
+            try-js-cast (calcit.js/new js/WeakMap) KeydownListenerMap
+          :schema $ quote $ Fn
+            -> $ Option KeydownListenerMap
+            :features :js-ffi
         'make-states-op $ %{} 'CodeEntry
           :doc "|Construct a :states dispatch operation compatible with the host :dispatch-op type slot for default alert plugins. Prefer use-*-with when passing an explicit app Op constructor."
           :code $ quote $ defn make-states-op (cursor payload)
@@ -3736,27 +3767,18 @@
             typed/State schema/Op $ Map respo.schema/CoordKey schema/StateValue
         'dispatch! $ %{} 'CodeEntry
           :code $ quote $ defn dispatch! (op)
-            if (enum? op)
-              do
-                when
-                  and config/dev? $ match op
-                    (:states ignored-cursor ignored-state) false
-                    _ true
-                  shared/console-log! $ str |Dispatch: op
-                match op
-                  (:states cursor value)
-                    record-op! $ schema/Op :states
-                      decode-map-as cursor $ List respo.schema/CoordKey
-                      decode-map-as value respo-alerts.schema/StateValue
-                  (:hydrate-storage value)
-                    record-op! $ schema/Op :hydrate-storage $ match
-                      try-decode-map-as value $ Map respo.schema/CoordKey respo-alerts.schema/StateValue
-                      (:ok m) m
-                      (:err _) (raise "|hydrated store must be a Map")
-                  _ $ shared/console-warn! $ str "|Unknown op:" op
-                , &unit
-              raise "|alert renderer operation must be an Enum"
-          :schema $ quote $ Fn Input (-> Unit) (:generics Input) (:features :io :js-ffi :state) (:open :decode)
+            when
+              and config/dev? $ match op
+                (:states ignored-cursor ignored-state) false
+                _ true
+              shared/console-log! $ str |Dispatch: op
+            match op
+              (:states cursor value)
+                record-op! $ schema/Op :states cursor value
+              (:hydrate-storage value)
+                record-op! $ schema/Op :hydrate-storage value
+            , &unit
+          :schema $ quote $ Fn schema/Op (-> Unit) (:features :io :js-ffi :state)
         'main! $ %{} 'CodeEntry
           :code $ quote $ defn main! ()
             println "|Running mode:" $ if config/dev? |dev |release
@@ -3773,7 +3795,9 @@
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
         'mount-target $ %{} 'CodeEntry
           :code $ quote $ defn mount-target ()
-            (browser/query-selector |.app) .unwrap
+            match (browser/query-selector |.app)
+              (:some el) el
+              (:none) (raise "|Mount target .app not found")
           :schema $ quote $ Fn (-> browser/DomElementHost) (:features :js-ffi)
         'on-control! $ %{} 'CodeEntry
           :code $ quote $ defn on-control! (control)
@@ -3783,10 +3807,10 @@
           :schema $ quote $ Fn typed/Control (-> Unit) (:features :io :js-ffi :state)
         'persist-storage! $ %{} 'CodeEntry
           :code $ quote $ defn persist-storage! ()
-            browser/storage-set!
-                get config/site :storage-key
-                , .unwrap
-              format-cirru-edn $ :store @*reel
+            match (get config/site :storage-key)
+              (:some k)
+                browser/storage-set! k $ format-cirru-edn $ :store @*reel
+              (:none) &unit
           :schema $ quote $ Fn (-> Unit) (:features :state)
         'record-op! $ %{} 'CodeEntry
           :code $ quote $ defn record-op! (action)
@@ -4413,14 +4437,22 @@
             cond
                 nil? value
                 , :nil
-              (bool? value) :bool
-              (number? value) :number
-              (string? value) :string
-              (tag? value) :tag
-              (symbol? value) :symbol
-              (list? value) :list
-              (map? value) :map
-              (set? value) :set
+              (.ok? (try-decode-map-as value Bool))
+                , :bool
+              (.ok? (try-decode-map-as value Number))
+                , :number
+              (.ok? (try-decode-map-as value String))
+                , :string
+              (.ok? (try-decode-map-as value Tag))
+                , :tag
+              (.ok? (try-decode-map-as value Symbol))
+                , :symbol
+              (.ok? (try-decode-map-as value (List Dynamic)))
+                , :list
+              (.ok? (try-decode-map-as value (Map Dynamic Dynamic)))
+                , :map
+              (.ok? (try-decode-map-as value (Set Dynamic)))
+                , :set
               (fn? value) :fn
               (enum? value) :enum
               (.some? (try-struct->map value))
