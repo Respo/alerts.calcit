@@ -52,7 +52,7 @@
                   -> (modal-options) (.with-title |demo)
                     .with-style $ {} $ :width 400
                     .with-render $ fn (on-close)
-                      fn-type $ Fn respo-alerts.schema/CloseFn $ -> respo.schema/NodeValue
+                      fn-type $ Fn respo-alerts.schema/CloseFn (-> respo.schema/NodeValue) (:features :io)
                       div ({}) (<> "|Place for child content")
                         button $ {} (:class-name css/button) (:inner-text |Close)
                           :on-click $ dispatch-fn (_e d!) (on-close d!)
@@ -67,7 +67,7 @@
                 demo-drawer $ use-drawer (>> states :drawer)
                   -> (drawer-options) (.with-title |demo)
                     .with-render $ fn (on-close)
-                      fn-type $ Fn respo-alerts.schema/CloseFn $ -> respo.schema/NodeValue
+                      fn-type $ Fn respo-alerts.schema/CloseFn (-> respo.schema/NodeValue) (:features :io)
                       div ({}) (<> "|Place for child content")
                         button $ {} (:class-name css/button) (:inner-text |Close)
                           :on-click $ dispatch-fn (_e d!) (on-close d!)

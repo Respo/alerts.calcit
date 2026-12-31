@@ -5,5 +5,5 @@
     "vite": "^8.0.11"
   },
   "packageManager": "yarn@4.18.0",
-  "version": "0.15.2"
+  "version": "0.15.3"
 }
