@@ -1941,7 +1941,7 @@
               :features :io :state
             -> respo.schema/Component
             :generics Options
-            :features :js-ffi
+            :features :io :js-ffi :state
         'comp-confirm-modal $ %{} 'CodeEntry
           :doc "||Confirm modal component. Shows a dialog with confirm and cancel buttons. Used internally by use-confirm hook."
           :code $ quote $ defcomp comp-confirm-modal (options show? on-confirm! on-close!)
@@ -1993,7 +1993,7 @@
               :features :io :state
             -> respo.schema/Component
             :generics Options
-            :features :js-ffi
+            :features :io :js-ffi :state
             :open :decode
         'comp-drawer $ %{} 'CodeEntry
           :doc "||Drawer component. Renders a sliding panel from the side with custom content via :render function in options."
@@ -2061,7 +2061,7 @@
               :features :io :state
             -> respo.schema/Component
             :generics Options
-            :features :js-ffi
+            :features :io :js-ffi :state
         'comp-esc-listener $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-esc-listener (show? on-close!)
             [] (effect-keydown)
@@ -2079,6 +2079,7 @@
               -> Unit
               :features :io :state
             -> respo.schema/Component
+            :features :io :state
         'comp-modal $ %{} 'CodeEntry
           :doc "||Modal component. Renders a modal dialog with custom content via :render function in options."
           :code $ quote $ defcomp comp-modal (options show? on-close)
@@ -2145,7 +2146,7 @@
               :features :io :state
             -> respo.schema/Component
             :generics Options
-            :features :js-ffi
+            :features :io :js-ffi :state
         'comp-modal-menu $ %{} 'CodeEntry
           :doc "|Modal menu component. Shows a modal dialog with a list of selectable items defined via `:items` (either `respo-alerts.schema/MenuItem` or Maps `{:value v :display d}` normalized to `MenuItem :item`). `on-select!` receives `(result d!)` where `result` is `JsNullish respo-alerts.schema/MenuItem`: clicking a normal item passes `MenuItem :item value display`, whereas clicking the title-bar `Clear` button passes `nil`."
           :code $ quote $ defcomp comp-modal-menu (options show? on-close! on-select!)
@@ -2238,7 +2239,7 @@
               :features :io :state
             -> respo.schema/Component
             :generics Options
-            :features :js-ffi
+            :features :io :js-ffi :state
         'comp-prompt-modal $ %{} 'CodeEntry
           :doc "||Prompt modal component. Shows a dialog with text input field and validation. Used internally by use-prompt hook."
           :code $ quote $ defcomp comp-prompt-modal (states options show? on-finish! on-close!)
@@ -2569,7 +2570,7 @@
               comp-modal opts false $ fn (d!) &unit
               comp-drawer opts false $ fn (d!) &unit
               , &unit
-          :schema $ quote $ Fn (-> Unit)
+          :schema $ quote $ Fn (-> Unit) (:features :io :state)
           :tests $ [] $ %{} 'TestEntry (:name |runs-without-reel)
             :code $ quote $ assert= &unit (library-smoke!)
             :tags $ #{} :unit
@@ -2666,7 +2667,7 @@
               :features :io :state
             -> respo.schema/Component
             :generics Options State
-            :features :js-ffi
+            :features :io :js-ffi :state
         'modal-options $ %{} 'CodeEntry
           :code $ quote $ defn modal-options () (schema/modal-options)
           :schema $ quote $ Fn (-> schema/ModalOptions)
@@ -3549,7 +3550,7 @@
             Fn (List respo.schema/CoordKey) (Map respo.schema/CoordKey schema/StateValue) (-> *dispatch-op)
             -> TypedDrawerState
             :generics State Options
-            :features :js-ffi
+            :features :io :js-ffi :state
             :open :decode
         'use-modal $ %{} 'CodeEntry
           :doc "||Modal dialog hook. Shows a modal with custom content. Use :render function in options to customize content. Returns a plugin object."
@@ -3839,7 +3840,7 @@
               assert-type schema/store $ Map respo.schema/CoordKey schema/StateValue
           :schema $ quote $ Fn
             -> $ typed/State schema/Op $ Map respo.schema/CoordKey schema/StateValue
-            :features :state
+            :features :io :state
         'render-app! $ %{} 'CodeEntry
           :code $ quote $ defn render-app! ()
             render-with!
@@ -4359,7 +4360,7 @@
               {}
                 :trigger-style $ {} $ :color |blue
                 :trigger-active-style $ {} $ :color |red
-          :schema $ quote $ Fn Bool respo.schema/Element Options (-> respo.schema/Component) (:generics Options) (:open :decode)
+          :schema $ quote $ Fn Bool respo.schema/Element Options (-> respo.schema/Component) (:generics Options) (:features :io :state) (:open :decode)
         'style-trigger $ %{} 'CodeEntry
           :code $ quote $ defstyle style-trigger
             {} $ |& $ {} (:border-radius |50%) (:position :absolute) (:transform "|translate(-50%,-50%)") (:top |50%) (:left |50%) (:width 0) (:height 0) (:transition-duration |300ms) (:transition-delay |100ms) (:pointer-events :none) (:z-index |900) (:opacity 1)
